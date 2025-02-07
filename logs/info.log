@@ -1,0 +1,120 @@
+02-02-2025 20:49:02 | INFO | Received text message data: {"message_id":19,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738504142,"text":"Привет"}
+02-02-2025 20:49:09 | INFO | Received text message data: {"message_id":21,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738504149,"text":"Круто"}
+02-02-2025 20:49:15 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x11b3a3090>
+02-02-2025 20:49:15 | ERROR | Unclosed connector
+connections: ['[(<aiohttp.client_proto.ResponseHandler object at 0x11b388b40>, 332718.626)]']
+connector: <aiohttp.connector.TCPConnector object at 0x11ad22f90>
+02-04-2025 00:10:10 | INFO | Received text message data: {"message_id":23,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738602610,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура на Пхукет\n\nОтель\nNai Yang Beach Resort and Spa\n\n21.02 – 28.02\nНа неделю\n\nДва взрослых и ребенок 1 год"}
+02-04-2025 00:10:14 | INFO | Received text message data: {"message_id":23,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738602610,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура на Пхукет\n\nОтель\nNai Yang Beach Resort and Spa\n\n21.02 – 28.02\nНа неделю\n\nДва взрослых и ребенок 1 год"}
+02-04-2025 00:10:17 | INFO | Received text message data: {"message_id":23,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738602610,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура на Пхукет\n\nОтель\nNai Yang Beach Resort and Spa\n\n21.02 – 28.02\nНа неделю\n\nДва взрослых и ребенок 1 год"}
+02-04-2025 00:20:21 | INFO | Received text message data: {"message_id":23,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738602610,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура на Пхукет\n\nОтель\nNai Yang Beach Resort and Spa\n\n21.02 – 28.02\nНа неделю\n\nДва взрослых и ребенок 1 год"}
+02-04-2025 00:22:31 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x1123ab450>
+02-04-2025 00:28:48 | INFO | Received text message data: {"message_id":25,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738603728,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура на Пхукет\n\nОтель\nNai Yang Beach Resort and Spa\n\n21.02 – 28.02\nНа неделю\n\nДва взрослых и ребенок 1 год"}
+02-04-2025 00:46:25 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x107db5a50>
+02-04-2025 01:02:20 | INFO | Received text message data: {"message_id":27,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738605740,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-04-2025 01:03:27 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x10850a1d0>
+02-04-2025 19:47:11 | INFO | Received text message data: {"message_id":29,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738673231,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура на Пхукет\n\nОтель\nNai Yang Beach Resort and Spa\n\n21.02 – 28.02\nНа неделю\n\nДва взрослых и ребенок 1 год"}
+02-04-2025 19:48:15 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x10467bf90>
+02-04-2025 19:48:27 | INFO | Received text message data: {"message_id":31,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738673307,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-04-2025 19:48:38 | INFO | Received text message data: {"message_id":33,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738673318,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-04-2025 19:49:06 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x1068c6950>
+02-06-2025 04:27:40 | INFO | Received text message data: {"message_id":35,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738790860,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-06-2025 04:27:42 | INFO | Received text message data: {"message_id":35,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738790860,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-06-2025 04:39:14 | INFO | Received text message data: {"message_id":35,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738790860,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-06-2025 04:40:27 | INFO | Received text message data: {"message_id":35,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738790860,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-06-2025 04:44:13 | INFO | Received text message data: {"message_id":35,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738790860,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-06-2025 04:46:11 | INFO | Received text message data: {"message_id":35,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738790860,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.01 –19.01\n\nДва взрослых и два ребенка"}
+02-06-2025 04:46:14 | INFO | Received text message data: {"message_id":36,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738791802,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02.2025 –19.02.2025\n\nДва взрослых и два ребенка"}
+02-06-2025 04:46:38 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x106ea9990>
+02-06-2025 04:46:38 | ERROR | Unclosed connector
+connections: ['[(<aiohttp.client_proto.ResponseHandler object at 0x106fc6c80>, 620561.867)]']
+connector: <aiohttp.connector.TCPConnector object at 0x10577c250>
+02-06-2025 04:48:26 | INFO | Received text message data: {"message_id":39,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738792106,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02.2025 –19.02.2025\n\nДва взрослых и два ребенка"}
+02-06-2025 04:48:58 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x111175d50>
+02-06-2025 04:51:02 | INFO | Received text message data: {"message_id":41,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738792262,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02.2025 –19.02.2025\n\nДва взрослых и два ребенка"}
+02-06-2025 04:51:23 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x11218e090>
+02-06-2025 04:51:23 | ERROR | Unclosed connector
+connections: ['[(<aiohttp.client_proto.ResponseHandler object at 0x1122cb5b0>, 620852.323)]']
+connector: <aiohttp.connector.TCPConnector object at 0x1124201d0>
+02-07-2025 20:14:38 | INFO | Received text message data: {"message_id":43,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738934078,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02.2025 –19.02.2025\n\nДва взрослых и два ребенка"}
+02-07-2025 20:17:42 | INFO | Received text message data: {"message_id":45,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738934262,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02 –19.02\n\nДва взрослых и два ребенка"}
+02-07-2025 20:38:31 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x1085323d0>
+02-08-2025 05:12:11 | INFO | Received text message data: {"message_id":47,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738966331,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02 –19.02\n\nДва взрослых и два ребенка"}
+02-08-2025 05:12:16 | INFO | Retrying request to /chat/completions in 0.482263 seconds
+02-08-2025 05:12:54 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x1118f3a10>
+02-08-2025 05:15:19 | INFO | Received text message data: {"message_id":49,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738966519,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02 –19.02\n\nДва взрослых и два ребенка"}
+02-08-2025 05:15:53 | INFO | Received text message data: {"message_id":51,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738966553,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02 –19.02, на 7 дней\n\nДва взрослых и два ребенка"}
+02-08-2025 05:16:01 | INFO | Received text message data: {"message_id":51,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738966553,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02 –19.02, на 7 дней\n\nДва взрослых и два ребенка"}
+02-08-2025 05:16:12 | INFO | Received text message data: {"message_id":51,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738966553,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02 –19.02, на 7 дней\n\nДва взрослых и два ребенка"}
+02-08-2025 05:16:19 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x125dd9750>
+02-08-2025 05:16:19 | ERROR | Unclosed connector
+connections: ['[(<aiohttp.client_proto.ResponseHandler object at 0x125dbd010>, 795168.532)]']
+connector: <aiohttp.connector.TCPConnector object at 0x1234cbe10>
+02-08-2025 05:18:24 | INFO | Received text message data: {"message_id":51,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738966553,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02 –19.02, на 7 дней\n\nДва взрослых и два ребенка"}
+02-08-2025 05:18:33 | INFO | Received text message data: {"message_id":55,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738966683,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Ханой из Екатеринбурга\n\nОтель\nNai Yang Beach Resort and Spa\n\n11.02 –19.02, на 7 дней\n\nДва взрослых и два ребенка"}
+02-08-2025 05:20:55 | INFO | Received text message data: {"message_id":58,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738966855,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Паттаю из Новосибирска\n\nВылет с 21.03 по 25.03, на 10 дней\n\nДва взрослых"}
+02-08-2025 05:30:20 | INFO | Received text message data: {"message_id":60,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738967421,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Паттаю из Новосибирска\n\nВылет с 21.03 по 25.03, на 10 дней\n\nДва взрослых"}
+02-08-2025 05:30:43 | ERROR | Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x105e2fb90>
+02-08-2025 05:30:43 | ERROR | Unclosed connector
+connections: ['[(<aiohttp.client_proto.ResponseHandler object at 0x105bbd240>, 796017.869)]']
+connector: <aiohttp.connector.TCPConnector object at 0x105535510>
+02-08-2025 05:34:46 | INFO | Received text message data: {"message_id":62,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738967686,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Тайланд из Новосибирска\n\nВылет с 21.03 по 25.03, на 10 дней\n\nДва взрослых"}
+02-08-2025 05:34:55 | INFO | Params found: Россия, Таиланд, 21.03.2025, 25.03.2025, 10, 10, 2, 0, 0
+02-08-2025 05:36:03 | INFO | Received text message data: {"message_id":62,"from":{"id":328571405,"is_bot":false,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","language_code":"en","is_premium":true},"chat":{"id":328571405,"first_name":"Vladimir","last_name":"Ermolenko","username":"voverm","type":"private"},"date":1738967686,"text":"Здравствуйте\n\nЕсть возможность посмотреть стоимость тура в Тайланд из Новосибирска\n\nВылет с 21.03 по 25.03, на 10 дней\n\nДва взрослых"}
+02-08-2025 05:36:04 | INFO | Params found: Россия, Таиланд, 21.03.2025, 25.03.2025, 10, 10, 2, 0, 0
+02-08-2025 05:36:10 | INFO | Selection: Вот подборка туров по вашему запросу:
+
+1. Страна: Таиланд
+Курорт: Пхукет
+Количество ночей: 10
+Дата вылета: 25.03.2025
+Название отеля: KARON LIVING ROOM
+Количество звёзд отеля: 2
+Описание отеля: Отель расположен в районе пляжа Карон. К услугам гостей просторные и комфортабельные номера, профессиональное обслуживание, услуги массажа и доступ в интернет. В нескольких минутах ходьбы — пляж и рынки. В ресторане отеля подают блюда тайской кухни.
+Питание: Завтрак
+Стоимость: 132002 рублей
+
+2. Страна: Таиланд
+Курорт: Пхукет
+Количество ночей: 10
+Дата вылета: 25.03.2025
+Название отеля: AOCHALONG VILLA RESORT & SPA
+Количество звёзд отеля: 3
+Описание отеля: Тихий уголок пляжа Чалонг, полгий вход в море, красивая природа. Достаточно скромный номерной фонд, приветливый персонал, хороший ресторан. Для простого отдыха без изыска.
+Питание: Завтрак
+Стоимость: 133440 рублей
+
+3. Страна: Таиланд
+Курорт: Пхукет
+Количество ночей: 10
+Дата вылета: 21.03.2025
+Название отеля: THE SIXTEEN NAIYANG BEACH HOTEL
+Количество звёзд отеля: 4
+Описание отеля: Современный ухоженный отель рядом с международным аэропортом Пхукета, отлично подойдет для отдыха между рейсами. Просторные тихие номера со стандартными удобствами, небольшой бассейн на крыше.
+Питание: Завтрак
+Стоимость: 135186 рублей
+
+4. Страна: Таиланд
+Курорт: Паттайя
+Количество ночей: 10
+Дата вылета: 21.03.2025
+Название отеля: OLIVE TREE
+Количество звёзд отеля: 3
+Описание отеля: Отель в районе На Джомтьен, к югу от центра Паттайи, в 800 метрах от пляжа. Размещение в 7-этажном корпусе. Работают ресторан и бар, есть открытый бассейн.
+Питание: Завтрак
+Стоимость: 145681 рублей
+
+
