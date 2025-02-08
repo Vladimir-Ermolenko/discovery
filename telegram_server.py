@@ -7,7 +7,7 @@ from aiogram.types import Update
 from utils.config_reader import ConfigReader
 from utils.logging_configurator import LoggingConfigurator
 
-from telegram_manager import TelegramManager, Message
+from telegram.telegram_manager import TelegramManager, Message
 from chatgpt.chatgpt_manager import ChatGPTManager
 from tourvisor.tourvisor_manager import TourvisorManager
 
@@ -55,6 +55,7 @@ async def text_message_handler(text_message_data: Message):
     if text == "/start":
         await tg_manager.bot.send_message(chat_id=chat_id,
                                           text=config.get("REPLY_START_MESSAGE"))
+        return
 
     chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
     cgpt_response_data = chatgpt_manager.send_request(chat_id=chat_id)
@@ -69,11 +70,13 @@ async def text_message_handler(text_message_data: Message):
         if departure == "NULL" or country == "NULL" or date_from == "NULL"or date_to == "NULL" or nights_from == "NULL" or nights_to == "NULL" or adults == "NULL" or child == "NULL":
             await tg_manager.bot.send_message(chat_id=chat_id,
                                               text=config.get("REPLY_SEARCH_ERROR"))
+            return
         try:
             selection = tourvisor_manager.search_tours(departure, country, date_from, date_to, nights_from, nights_to, adults, child, budget)
             if selection is None:
                 await tg_manager.bot.send_message(chat_id=chat_id,
                                                   text=config.get("REPLY_NO_HOTELS_FOUND"))
+                return
             logger.info(f"Selection: {selection}")
             await tg_manager.bot.send_message(chat_id=chat_id,
                                               text=selection)
