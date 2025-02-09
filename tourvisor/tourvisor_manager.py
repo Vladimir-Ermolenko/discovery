@@ -31,6 +31,7 @@ class TourvisorManager:
             "adults": adults,
             "child": child,
             "rating": 4,
+            "hideregular": 1,
             "format": "json"
         }
         if int(budget) > 0:
