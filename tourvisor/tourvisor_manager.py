@@ -2,6 +2,7 @@ import requests
 import json
 import time
 from pathlib import Path
+from collections import defaultdict
 
 
 class TourvisorManager:
@@ -37,20 +38,30 @@ class TourvisorManager:
         if int(budget) > 0:
             params_request["price_to"] = budget
 
-        # add catching/throwing an exception here in case we didn't get correct request_id
+        # add handling of all kinds of request exceptions here and in other places
         request_response = requests.get(self.search_url, params_request).text
         request_id = json.loads(request_response)["result"]["requestid"]
-        time.sleep(4)
 
         params_result = {
             "authlogin": self.login,
             "authpass": self.password,
             "requestid": request_id,
+            "type": "status",
             "format": "json"
         }
-        search_result = json.loads(requests.get(self.result_url, params_result).text)
-        if search_result["data"]["status"]["hotelsfound"] == 0:
+
+        progress = 0
+        status = defaultdict(int)
+        while progress < 100:
+            status = json.loads(requests.get(self.result_url, params_result).text)["data"]["status"]
+            progress = status["progress"]
+            time.sleep(1)
+
+        if status["hotelsfound"] == 0:
             return None
+
+        params_result["type"] = "result"
+        search_result = json.loads(requests.get(self.result_url, params_result).text)
 
         selection = self.create_selection(search_result)
 
