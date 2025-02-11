@@ -13,25 +13,9 @@ class TelegramManager:
                             | ct.MIGRATE_TO_CHAT_ID | ct.MIGRATE_FROM_CHAT_ID | ct.UNKNOWN
         self.text_message = ct.TEXT
 
-    # don't need it yet, will rewrite later
-    def preprocess_for_db(self, text_message_data: Message):
-        chat_id = text_message_data.chat.id
-        username = text_message_data.chat.username
-        processed_data = [
-            self.update_id,
-            text_message_data.message_id,
-            text_message_data.text,
-            'incoming_tg_message',
-            chat_id,
-            username,
-            text_message_data.date.timestamp()
-        ]
-
-        return processed_data, self.update_id, chat_id, username
-
-    def process_message_data(self, text_message_data: Message):
+    def process_message_data(self, message_data: Message):
         update_id = self.update_id
-        chat_id = text_message_data.chat.id
-        text = text_message_data.text
+        chat_id = message_data.chat.id
+        text = message_data.text
 
         return  update_id, chat_id, text

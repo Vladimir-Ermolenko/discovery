@@ -30,7 +30,6 @@ tourvisor_manager = TourvisorManager(
 )
 app = FastAPI()
 
-
 @app.post("/webhook")
 async def webhook(request: Request):
     update = Update(**await request.json())
@@ -43,19 +42,20 @@ async def webhook(request: Request):
     return response
 
 
+@tg_manager.dp.message_handler(commands=["start", "help"])
+async def send_instruction(message_data: Message):
+    logger.info("Received start or help command with this message data: {message_data}".format(message_data=message_data))
+    update_id, chat_id, text = tg_manager.process_message_data(message_data)
+    await tg_manager.bot.send_message(chat_id=chat_id,
+                                text=config.get("REPLY_START_MESSAGE"))
+
 @tg_manager.dp.message_handler(content_types=tg_manager.text_message)
-async def text_message_handler(text_message_data: Message):
-    logger.info("Received text message data: %s", text_message_data)
+async def send_selection(message_data: Message):
+    logger.info("Received text message data: {message_data}".format(message_data=message_data))
 
-    # add handling of /start message
     # add handling for multiple same messages if there is an error with webhook
-    update_id, chat_id, text  = tg_manager.process_message_data(text_message_data)
-    tg_manager.update_id = None
-
-    if text == "/start":
-        await tg_manager.bot.send_message(chat_id=chat_id,
-                                          text=config.get("REPLY_START_MESSAGE"))
-        return
+    update_id, chat_id, text  = tg_manager.process_message_data(message_data)
+    tg_manager.update_id = None     # why do we need it?
 
     chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
     cgpt_response_data = chatgpt_manager.send_request(chat_id=chat_id)
