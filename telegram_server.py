@@ -1,3 +1,4 @@
+import json
 import uvicorn
 from fastapi import FastAPI
 from fastapi.requests import Request
@@ -64,15 +65,33 @@ async def send_selection(message_data: Message):
         text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
         chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
 
-        # add checking of whether we got all the required params
-        departure, country, date_from, date_to, nights_from, nights_to, adults, child, budget = chatgpt_manager.get_request_params(text)
-        logger.info(f"Params found: {departure}, {country}, {date_from}, {date_to}, {nights_from}, {nights_to}, {adults}, {child}, {budget}")
-        if departure == "NULL" or country == "NULL" or date_from == "NULL"or date_to == "NULL" or nights_from == "NULL" or nights_to == "NULL" or adults == "NULL" or child == "NULL":
-            await tg_manager.bot.send_message(chat_id=chat_id,
-                                              text=config.get("REPLY_SEARCH_ERROR"))
-            return
         try:
-            selection = tourvisor_manager.search_tours(departure, country, date_from, date_to, nights_from, nights_to, adults, child, budget)
+            params = json.loads(text)
+        except ValueError:
+            logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}")
+            await tg_manager.bot.send_message(chat_id=chat_id,
+                                              text=config.get("REPLY_UNKNOWN_ERROR"))
+            return
+
+        departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget = chatgpt_manager.get_request_params(params)
+        logger.info(f"Params found: {params}")
+        if "NULL" in params.values():
+            null_params = set()
+            params_in_russian = tourvisor_manager.params_in_russian_dict
+            for param_name, param_value in params.items():
+                if param_value == "NULL":
+                    param_in_russian = params_in_russian.get(param_name)
+                    if param_in_russian is not None:
+                        null_params.add(param_in_russian)
+            null_params_string = ", ".join(null_params)
+
+            logger.info(f"Didn't receive params: {null_params_string}.")
+            await tg_manager.bot.send_message(chat_id=chat_id,
+                                              text=config.get("REPLY_NOT_ENOUGH_PARAMS").format(params=null_params_string))
+            return
+
+        try:
+            selection = tourvisor_manager.search_tours(departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget)
             if selection is None:
                 await tg_manager.bot.send_message(chat_id=chat_id,
                                                   text=config.get("REPLY_NO_HOTELS_FOUND"))

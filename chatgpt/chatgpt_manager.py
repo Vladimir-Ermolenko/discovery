@@ -20,7 +20,7 @@ class ChatGPTManager:
             response = self.client.chat.completions.create(
                 model="gpt-4o",
                 messages=self.message_history.get(chat_id),
-                max_tokens=50
+                max_tokens=150
             )
 
             return response
@@ -47,19 +47,22 @@ class ChatGPTManager:
         return cgpt_response.choices[0].message.content
 
     @staticmethod
-    def get_request_params(text):
-        params = text.split(",")
-        departure = params[0]
-        country = params[1]
-        date_from = params[2]
-        date_to = params[3]
-        nights_from = params[4]
-        nights_to = params[5]
-        adults = params[6]
-        child = params[7]
-        budget = params[8]
+    def get_request_params(params: dict[str: any]):
+        departure = params.get("departure")
+        country = params.get("country")
+        date_from = params.get("date_from")
+        date_to = params.get("date_to")
+        nights_from = params.get("nights_from")
+        nights_to = params.get("nights_to")
+        adults = params.get("adults")
+        child = params.get("child")
+        child_age_1 = params.get("child_age_1")
+        child_age_2 = params.get("child_age_2")
+        child_age_3 = params.get("child_age_3")
+        min_budget = params.get("min_budget")
+        max_budget = params.get("max_budget")
 
-        return departure, country, date_from, date_to, nights_from, nights_to, adults, child, budget
+        return departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget
 
 
 

@@ -12,6 +12,7 @@ class TourvisorManager:
         self.departure_dict = {}
         self.country_dict = {}
         self.region_dict = {}
+        self.params_in_russian_dict = {}
         self.populate_dicts()
 
         self.search_url = search_url
@@ -19,7 +20,7 @@ class TourvisorManager:
         self.login = login
         self.password = password
 
-    def search_tours(self, departure, country, date_from, date_to, nights_from, nights_to, adults, child, budget):
+    def search_tours(self, departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget):
         params_request = {
             "authlogin": self.login,
             "authpass": self.password,
@@ -30,42 +31,61 @@ class TourvisorManager:
             "nightsfrom": nights_from,
             "nightsto": nights_to,
             "adults": adults,
-            "child": child,
             "rating": 4,
             "hideregular": 1,
             "format": "json"
         }
-        if int(budget) > 0:
-            params_request["price_to"] = budget
+        if int(min_budget) > 0:
+            params_request["pricefrom"] = min_budget
+        if int(max_budget) > 0:
+            params_request["priceto"] = max_budget
+        if int(child) > 0:
+            params_request["child"] = child
+        if int(child_age_1) > 0:
+            params_request["child_age_1"] = child_age_1
+        if int(child_age_2) > 0:
+            params_request["child_age_2"] = child_age_2
+        if int(child_age_3) > 0:
+            params_request["child_age_3"] = child_age_3
 
         # add handling of all kinds of request exceptions here and in other places
-        request_response = requests.get(self.search_url, params_request).text
-        request_id = json.loads(request_response)["result"]["requestid"]
+        tries = 5
+        while tries > 0:
+            try:
+                request_response = requests.get(self.search_url, params_request).text
+                request_id = json.loads(request_response)["result"]["requestid"]
 
-        params_result = {
-            "authlogin": self.login,
-            "authpass": self.password,
-            "requestid": request_id,
-            "type": "status",
-            "format": "json"
-        }
+                params_result = {
+                    "authlogin": self.login,
+                    "authpass": self.password,
+                    "requestid": request_id,
+                    "type": "status",
+                    "format": "json"
+                }
 
-        progress = 0
-        status = defaultdict(int)
-        while progress < 100:
-            status = json.loads(requests.get(self.result_url, params_result).text)["data"]["status"]
-            progress = status["progress"]
-            time.sleep(1)
+                progress = 0
+                status = defaultdict(int)
+                while progress < 100:
+                    status = json.loads(requests.get(self.result_url, params_result).text)["data"]["status"]
+                    progress = status["progress"]
+                    time.sleep(1)
 
-        if status["hotelsfound"] == 0:
+                hotels_found = status["hotelsfound"]
+                if hotels_found == 0:
+                    return None
+
+                params_result["type"] = "result"
+                search_result = json.loads(requests.get(self.result_url, params_result).text)
+
+                selection = self.create_selection(search_result, hotels_found)
+
+                return selection
+
+            except ConnectionError:
+                tries -= 1
+                time.sleep(2)
+        else:
             return None
-
-        params_result["type"] = "result"
-        search_result = json.loads(requests.get(self.result_url, params_result).text)
-
-        selection = self.create_selection(search_result)
-
-        return selection
 
     def populate_dicts(self):
         with open(self.dict_path, "r") as dict_file:
@@ -73,9 +93,10 @@ class TourvisorManager:
             self.departure_dict = whole_dict["departures"]
             self.country_dict = whole_dict["countries"]
             self.region_dict = whole_dict["regions"]
+            self.params_in_russian_dict = whole_dict["search_params_in_russian"]
 
     @staticmethod
-    def create_selection(search_result):
+    def create_selection(search_result, hotels_found):
         selection_message = "Вот подборка туров по вашему запросу:\n\n"
         for number, hotel in enumerate(search_result["data"]["result"]["hotel"]):
             if number == 4:
@@ -93,6 +114,11 @@ class TourvisorManager:
                 meal_russian=hotel["tours"]["tour"][0]["mealrussian"],
                 price=hotel["tours"]["tour"][0]["price"]
             )
+
+        if hotels_found == 1:
+            selection_message += f"К сожалению, по вашему запросу удалось найти только этот {hotels_found} отель."
+        elif hotels_found == 2 or hotels_found == 3:
+            selection_message += f"К сожалению, по вашему запросу удалось найти только эти {hotels_found} отеля."
 
         return  selection_message
 

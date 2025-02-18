@@ -3,7 +3,6 @@ import sys
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
 from logging import Logger
-from typing import Dict, Union
 
 
 class LoggingConfigurator:
