@@ -20,12 +20,45 @@ class TourvisorManager:
         self.login = login
         self.password = password
 
+    def get_request_params(self, params: dict[str: any]):
+        departure = self.departure_dict.get(params.get("departure").lower())
+        country = self.country_dict.get(params.get("country").lower())
+        date_from = params.get("date_from")
+        date_to = params.get("date_to")
+        nights_from = params.get("nights_from")
+        nights_to = params.get("nights_to")
+        adults = params.get("adults")
+        child = params.get("child")
+        child_age_1 = params.get("child_age_1")
+        child_age_2 = params.get("child_age_2")
+        child_age_3 = params.get("child_age_3")
+        min_budget = params.get("min_budget")
+        max_budget = params.get("max_budget")
+
+        params_dict = {
+            "departure": departure,
+            "country": country,
+            "date_from": date_from,
+            "date_to": date_to,
+            "nights_from": nights_from,
+            "nights_to": nights_to,
+            "adults": adults,
+            "child": child,
+            "child_age_1": child_age_1,
+            "child_age_2": child_age_2,
+            "child_age_3": child_age_3,
+            "min_budget": min_budget,
+            "max_budget": max_budget
+        }
+
+        return departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget, params_dict
+
     def search_tours(self, departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget):
         params_request = {
             "authlogin": self.login,
             "authpass": self.password,
-            "departure": self.departure_dict.get(departure),
-            "country": self.country_dict.get(country),
+            "departure": departure,
+            "country": country,
             "datefrom": date_from,
             "dateto": date_to,
             "nightsfrom": nights_from,

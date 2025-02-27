@@ -46,25 +46,6 @@ class ChatGPTManager:
     def preprocess_for_sending(cgpt_response):
         return cgpt_response.choices[0].message.content
 
-    @staticmethod
-    def get_request_params(params: dict[str: any]):
-        departure = params.get("departure")
-        country = params.get("country")
-        date_from = params.get("date_from")
-        date_to = params.get("date_to")
-        nights_from = params.get("nights_from")
-        nights_to = params.get("nights_to")
-        adults = params.get("adults")
-        child = params.get("child")
-        child_age_1 = params.get("child_age_1")
-        child_age_2 = params.get("child_age_2")
-        child_age_3 = params.get("child_age_3")
-        min_budget = params.get("min_budget")
-        max_budget = params.get("max_budget")
-
-        return departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget
-
-
 
 # section above is for testing purposes only
 if __name__ == '__main__':

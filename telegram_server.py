@@ -73,16 +73,15 @@ async def send_selection(message_data: Message):
                                               text=config.get("REPLY_UNKNOWN_ERROR"))
             return
 
-        departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget = chatgpt_manager.get_request_params(params)
+        departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget, params_dict = tourvisor_manager.get_request_params(params)
         logger.info(f"Params found: {params}")
-        if "NULL" in params.values():
+        if "NULL" in params_dict.values() or None in params_dict.values():
             null_params = set()
             params_in_russian = tourvisor_manager.params_in_russian_dict
-            for param_name, param_value in params.items():
-                if param_value == "NULL":
+            for param_name, param_value in params_dict.items():
+                if param_value == "NULL" or param_value is None:
                     param_in_russian = params_in_russian.get(param_name)
-                    if param_in_russian is not None:
-                        null_params.add(param_in_russian)
+                    null_params.add(param_in_russian)
             null_params_string = ", ".join(null_params)
 
             logger.info(f"Didn't receive params: {null_params_string}.")
