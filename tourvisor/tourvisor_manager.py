@@ -23,6 +23,11 @@ class TourvisorManager:
     def get_request_params(self, params: dict[str: any]):
         departure = self.departure_dict.get(params.get("departure").lower())
         country = self.country_dict.get(params.get("country").lower())
+        region_value = params.get("regions") # region value may be 0 if not found in the request
+        if region_value != 0:
+            regions = self.region_dict.get(region_value.lower())
+        else:
+            regions = region_value
         date_from = params.get("date_from")
         date_to = params.get("date_to")
         nights_from = params.get("nights_from")
@@ -38,6 +43,7 @@ class TourvisorManager:
         params_dict = {
             "departure": departure,
             "country": country,
+            "regions": regions,
             "date_from": date_from,
             "date_to": date_to,
             "nights_from": nights_from,
@@ -51,14 +57,15 @@ class TourvisorManager:
             "max_budget": max_budget
         }
 
-        return departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget, params_dict
+        return departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget, params_dict
 
-    def search_tours(self, departure, country, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget):
+    def search_tours(self, departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget):
         params_request = {
             "authlogin": self.login,
             "authpass": self.password,
             "departure": departure,
             "country": country,
+            "regions": regions,
             "datefrom": date_from,
             "dateto": date_to,
             "nightsfrom": nights_from,
