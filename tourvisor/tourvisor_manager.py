@@ -21,6 +21,7 @@ class TourvisorManager:
         self.password = password
 
         self.actual_max_budget = 0
+        self.cheapest = 0
 
     def get_request_params(self, params: dict[str: any]):
         departure = self.departure_dict.get(params.get("departure").lower())
@@ -42,6 +43,7 @@ class TourvisorManager:
         min_budget = params.get("min_budget")
         self.actual_max_budget = int(params.get("max_budget"))
         max_budget = round(self.actual_max_budget * 1.15)
+        self.cheapest = int(params.get("cheapest"))
 
         params_dict = {
             "departure": departure,
@@ -141,9 +143,14 @@ class TourvisorManager:
     def create_selection(self, search_result, hotels_found):
         selection_message = "Вот подборка туров по вашему запросу:\n\n"
 
+        if self.cheapest:
+            tours_list = search_result["data"]["result"]["hotel"]
+        else:
+            tours_list = search_result["data"]["result"]["hotel"][::-1]
+
         number = 0
         tours_above_budget = 0
-        for hotel in search_result["data"]["result"]["hotel"][::-1]:
+        for hotel in tours_list:
             price = int(hotel["tours"]["tour"][0]["price"])
             if price >= self.actual_max_budget:
                 tours_above_budget += 1
