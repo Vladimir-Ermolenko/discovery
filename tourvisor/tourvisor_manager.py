@@ -20,6 +20,8 @@ class TourvisorManager:
         self.login = login
         self.password = password
 
+        self.actual_max_budget = 0
+
     def get_request_params(self, params: dict[str: any]):
         departure = self.departure_dict.get(params.get("departure").lower())
         country = self.country_dict.get(params.get("country").lower())
@@ -38,7 +40,8 @@ class TourvisorManager:
         child_age_2 = params.get("child_age_2")
         child_age_3 = params.get("child_age_3")
         min_budget = params.get("min_budget")
-        max_budget = params.get("max_budget")
+        self.actual_max_budget = int(params.get("max_budget"))
+        max_budget = round(self.actual_max_budget * 1.15)
 
         params_dict = {
             "departure": departure,
@@ -135,15 +138,23 @@ class TourvisorManager:
             self.region_dict = whole_dict["regions"]
             self.params_in_russian_dict = whole_dict["search_params_in_russian"]
 
-    @staticmethod
-    def create_selection(search_result, hotels_found):
+    def create_selection(self, search_result, hotels_found):
         selection_message = "Вот подборка туров по вашему запросу:\n\n"
-        for number, hotel in enumerate(search_result["data"]["result"]["hotel"]):
+
+        number = 0
+        tours_above_budget = 0
+        for hotel in search_result["data"]["result"]["hotel"][::-1]:
+            price = int(hotel["tours"]["tour"][0]["price"])
+            if price >= self.actual_max_budget:
+                tours_above_budget += 1
+                if tours_above_budget == 2:
+                    continue
+
             if number == 4:
                 break
-
+            number += 1
             selection_message += "{number}. Страна: {country_name}\nКурорт: {region_name}\nКоличество ночей: {nights}\nДата вылета: {fly_date}\nНазвание отеля: {hotel_name}\nКоличество звёзд отеля: {hotel_stars}\nОписание отеля: {hotel_description}\nПитание: {meal_russian}\nСтоимость: {price} рублей\n\n".format(
-                number=number + 1,
+                number=number,
                 country_name=hotel["countryname"],
                 region_name=hotel["regionname"],
                 nights=hotel["tours"]["tour"][0]["nights"],
