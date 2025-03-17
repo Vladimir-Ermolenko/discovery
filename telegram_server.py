@@ -73,7 +73,7 @@ async def send_selection(message_data: Message):
                                               text=config.get("REPLY_UNKNOWN_ERROR"))
             return
 
-        departure, country, region, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget, params_dict = tourvisor_manager.get_request_params(params)
+        departure, country, region, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, min_budget, max_budget, params_dict = tourvisor_manager.get_request_params(params)
         logger.info(f"Params found: {params}")
         if "NULL" in params_dict.values() or None in params_dict.values():
             null_params = set()
@@ -90,11 +90,16 @@ async def send_selection(message_data: Message):
             return
 
         try:
-            selection = tourvisor_manager.search_tours(departure, country, region, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget)
+            selection = tourvisor_manager.search_tours(departure, country, region, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, min_budget, max_budget)
             if selection is None:
-                await tg_manager.bot.send_message(chat_id=chat_id,
-                                                  text=config.get("REPLY_NO_HOTELS_FOUND"))
-                return
+                date_from = tourvisor_manager.subtract_days(date_from, 4)
+                date_to = tourvisor_manager.add_days(date_to, 4)
+                selection = tourvisor_manager.search_tours(departure, country, region, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, min_budget, max_budget, extended_dates=1)
+
+                if selection is None:
+                    await tg_manager.bot.send_message(chat_id=chat_id,
+                                                      text=config.get("REPLY_NO_HOTELS_FOUND"))
+                    return
             logger.info(f"Selection: {selection}")
             await tg_manager.bot.send_message(chat_id=chat_id,
                                               text=selection)

@@ -2,6 +2,7 @@ import requests
 import json
 import time
 from pathlib import Path
+from datetime import datetime, timedelta
 from collections import defaultdict
 
 
@@ -40,6 +41,7 @@ class TourvisorManager:
         child_age_1 = params.get("child_age_1")
         child_age_2 = params.get("child_age_2")
         child_age_3 = params.get("child_age_3")
+        stars = params.get("stars")
         min_budget = params.get("min_budget")
         self.actual_max_budget = int(params.get("max_budget"))
         max_budget = round(self.actual_max_budget * 1.15)
@@ -58,13 +60,20 @@ class TourvisorManager:
             "child_age_1": child_age_1,
             "child_age_2": child_age_2,
             "child_age_3": child_age_3,
+            "stars": stars,
             "min_budget": min_budget,
             "max_budget": max_budget
         }
 
-        return departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget, params_dict
+        return departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, min_budget, max_budget, params_dict
 
-    def search_tours(self, departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, min_budget, max_budget):
+    def search_tours(self, departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, min_budget, max_budget, extended_dates=0):
+        today = datetime.today().date()
+        if datetime.strptime(date_from, "%d.%m.%Y").date() < today:
+            date_from = datetime.strftime(today, "%d.%m.%Y")
+        if datetime.strptime(date_to, "%d.%m.%Y").date() < today:
+            date_to = datetime.strftime(today, "%d.%m.%Y")
+
         params_request = {
             "authlogin": self.login,
             "authpass": self.password,
@@ -92,12 +101,14 @@ class TourvisorManager:
             params_request["child_age_2"] = child_age_2
         if int(child_age_3) > 0:
             params_request["child_age_3"] = child_age_3
+        if int(stars) > 0:
+            params_request["stars"] = stars
 
         # add handling of all kinds of request exceptions here and in other places
         tries = 5
         while tries > 0:
             try:
-                request_response = requests.get(self.search_url, params_request).text
+                request_response = requests.get(self.search_url, params_request, timeout=10).text
                 request_id = json.loads(request_response)["result"]["requestid"]
 
                 params_result = {
@@ -111,7 +122,7 @@ class TourvisorManager:
                 progress = 0
                 status = defaultdict(int)
                 while progress < 100:
-                    status = json.loads(requests.get(self.result_url, params_result).text)["data"]["status"]
+                    status = json.loads(requests.get(self.result_url, params_result, timeout=10).text)["data"]["status"]
                     progress = status["progress"]
                     time.sleep(1)
 
@@ -120,13 +131,14 @@ class TourvisorManager:
                     return None
 
                 params_result["type"] = "result"
-                search_result = json.loads(requests.get(self.result_url, params_result).text)
+                params_result["onpage"] = hotels_found
+                search_result = json.loads(requests.get(self.result_url, params_result, timeout=10).text)
 
-                selection = self.create_selection(search_result, hotels_found)
+                selection = self.create_selection(search_result, hotels_found, extended_dates)
 
                 return selection
 
-            except ConnectionError:
+            except requests.exceptions.ConnectionError or requests.exceptions.Timeout:
                 tries -= 1
                 time.sleep(2)
         else:
@@ -140,8 +152,11 @@ class TourvisorManager:
             self.region_dict = whole_dict["regions"]
             self.params_in_russian_dict = whole_dict["search_params_in_russian"]
 
-    def create_selection(self, search_result, hotels_found):
-        selection_message = "Вот подборка туров по вашему запросу:\n\n"
+    def create_selection(self, search_result, hotels_found, extended_dates):
+        if extended_dates:
+            selection_message = "На конкретную дату, к сожалению, нет рейсов, поэтому я подобрал для Вас туры в промежутке 4-х дней от выбранной даты:\n\n"
+        else:
+            selection_message = "Вот подборка туров по вашему запросу:\n\n"
 
         if self.cheapest:
             tours_list = search_result["data"]["result"]["hotel"]
@@ -154,7 +169,7 @@ class TourvisorManager:
             price = int(hotel["tours"]["tour"][0]["price"])
             if price >= self.actual_max_budget:
                 tours_above_budget += 1
-                if tours_above_budget == 2:
+                if tours_above_budget > 2:
                     continue
 
             if number == 4:
@@ -179,6 +194,18 @@ class TourvisorManager:
             selection_message += f"К сожалению, по вашему запросу удалось найти только эти {hotels_found} отеля."
 
         return  selection_message
+
+    @staticmethod
+    def add_days(date: str, number_of_days: int):
+        new_date = datetime.strftime(datetime.strptime(date, "%d.%m.%Y").date() + timedelta(days=number_of_days),
+                                     "%d.%m.%Y")
+        return  new_date
+
+    @staticmethod
+    def subtract_days(date: str, number_of_days: int):
+        new_date = datetime.strftime(datetime.strptime(date, "%d.%m.%Y").date() - timedelta(days=number_of_days),
+                                     "%d.%m.%Y")
+        return new_date
 
 if __name__ == "__main__":
     from utils.config_reader import ConfigReader
