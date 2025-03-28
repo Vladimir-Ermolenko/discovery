@@ -1,10 +1,17 @@
 import openai
+import asyncio
+import aiohttp
+import json
 from utils.custom_default_dict import CustomDefaultDict
 
 class ChatGPTManager:
-    def __init__(self, org_key: str, api_key: str, personality: str, instructions: str):
-        self.client = openai.OpenAI(organization=org_key, api_key=api_key)
-
+    def __init__(self, url, org_key: str, api_key: str, personality: str, instructions: str):
+        self.url = url
+        self.headers = {
+            "Authorization": f"Bearer {api_key}",
+            "OpenAI-Organization": f"{org_key}",
+            "Content-Type": "application/json"
+        }
         # returns an argument and adds it to dict if no value for the key is found
         self.message_history = CustomDefaultDict(
             [
@@ -15,18 +22,33 @@ class ChatGPTManager:
             ]
         )
 
-    def send_request(self, chat_id):
-        try:
-            response = self.client.chat.completions.create(
-                model="gpt-4o",
-                messages=self.message_history.get(chat_id),
-                max_tokens=150
-            )
+    async def send_request(self, chat_id, session):
+        """
+        Calls OpenAI API using the instance's ClientSession.
+        """
 
-            return response
-        except openai.RateLimitError as e:
-            print("Got an error, please resubmit your request.")
-            print(e)
+        payload = {
+            "model": "gpt-4o",
+            "messages": self.message_history.get(chat_id),
+            "max_tokens": 150  # Prevents excessive billing
+        }
+
+        try:
+            async with session.post(self.url, json=payload, headers=self.headers) as response:
+                full_response = []  # List to store chunks
+                async for chunk in response.content.iter_any():  # Stream response
+                    if chunk:
+                        full_response.append(chunk.decode())  # Decode bytes to string
+
+                if not full_response:  # ✅ If no data was received
+                    return "🤖 No response from OpenAI."
+
+                response = json.loads("".join(full_response))
+                return response  # Combine chunks into full response
+        except asyncio.TimeoutError:
+            return "⚠️ OpenAI API timeout. Try again later."
+        except aiohttp.ClientError as e:
+            return f"🚨 OpenAI API error: {e}"
 
     def update_message_history(self, message_type, text, chat_id):
         if message_type == 'incoming':
@@ -44,21 +66,4 @@ class ChatGPTManager:
 
     @staticmethod
     def preprocess_for_sending(cgpt_response):
-        return cgpt_response.choices[0].message.content
-
-
-# section above is for testing purposes only
-if __name__ == '__main__':
-    from utils.config_reader import ConfigReader
-
-    config = ConfigReader(config_rel_path='resources/config.yaml').get_config()
-
-    chatgpt_manager = ChatGPTManager(
-        org_key=config.get('ORG_KEY_CHATGPT'),
-        api_key=config.get('API_KEY_CHATGPT'),
-        personality=config.get('PERSONALITY'),
-        instructions=config.get('INSTRUCTIONS')
-    )
-
-    cgpt_response_data = chatgpt_manager.send_request()
-    print(chatgpt_manager.preprocess_for_sending(cgpt_response_data))
+        return cgpt_response["choices"][0]["message"]["content"]

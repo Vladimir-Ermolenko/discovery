@@ -13,6 +13,7 @@ class TourvisorManager:
         self.departure_dict = {}
         self.country_dict = {}
         self.region_dict = {}
+        self.meal_dict = {}
         self.params_in_russian_dict = {}
         self.populate_dicts()
 
@@ -42,6 +43,11 @@ class TourvisorManager:
         child_age_2 = params.get("child_age_2")
         child_age_3 = params.get("child_age_3")
         stars = params.get("stars")
+        meal_value = params.get("meal")
+        if meal_value != 0:
+            meal = self.meal_dict.get(meal_value.lower())
+        else:
+            meal = meal_value
         min_budget = params.get("min_budget")
         self.actual_max_budget = int(params.get("max_budget"))
         max_budget = round(self.actual_max_budget * 1.15)
@@ -61,13 +67,14 @@ class TourvisorManager:
             "child_age_2": child_age_2,
             "child_age_3": child_age_3,
             "stars": stars,
+            "meal": meal,
             "min_budget": min_budget,
             "max_budget": max_budget
         }
 
-        return departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, min_budget, max_budget, params_dict
+        return departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, meal, min_budget, max_budget, params_dict
 
-    def search_tours(self, departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, min_budget, max_budget, extended_dates=0):
+    def search_tours(self, departure, country, regions, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, meal, min_budget, max_budget, extended_dates=0):
         today = datetime.today().date()
         if datetime.strptime(date_from, "%d.%m.%Y").date() < today:
             date_from = datetime.strftime(today, "%d.%m.%Y")
@@ -103,6 +110,8 @@ class TourvisorManager:
             params_request["child_age_3"] = child_age_3
         if int(stars) > 0:
             params_request["stars"] = stars
+        if int(meal) != 0:
+            params_request["meal"] = meal
 
         # add handling of all kinds of request exceptions here and in other places
         tries = 5
@@ -151,6 +160,7 @@ class TourvisorManager:
             self.country_dict = whole_dict["countries"]
             self.region_dict = whole_dict["regions"]
             self.params_in_russian_dict = whole_dict["search_params_in_russian"]
+            self.meal_dict = whole_dict["meals"]
 
     def create_selection(self, search_result, hotels_found, extended_dates):
         if extended_dates:

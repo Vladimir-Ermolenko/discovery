@@ -3,9 +3,11 @@ from aiogram.types import ContentTypes as ct, Message
 
 
 class TelegramManager:
-    def __init__(self, token):
+    def __init__(self, token, webhook_url, webhook_secret):
         self.bot = Bot(token=token)
         self.dp = Dispatcher(self.bot)
+        self.webhook_url = webhook_url
+        self.webhook_secret = webhook_secret
         self.update_id = None
         self.any_but_text = ct.AUDIO | ct.DOCUMENT | ct.GAME | ct.PHOTO | ct.STICKER | ct.VIDEO | ct.VIDEO_NOTE \
                             | ct.VOICE | ct.CONTACT | ct.LOCATION | ct.VENUE | ct.POLL | ct.DICE | ct.NEW_CHAT_MEMBERS \
