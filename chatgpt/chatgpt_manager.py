@@ -41,14 +41,14 @@ class ChatGPTManager:
                         full_response.append(chunk.decode())  # Decode bytes to string
 
                 if not full_response:  # ✅ If no data was received
-                    return "🤖 No response from OpenAI."
+                    return "no response"
 
                 response = json.loads("".join(full_response))
                 return response  # Combine chunks into full response
         except asyncio.TimeoutError:
-            return "⚠️ OpenAI API timeout. Try again later."
+            return "timeout"
         except aiohttp.ClientError as e:
-            return f"🚨 OpenAI API error: {e}"
+            return "error"
 
     def update_message_history(self, message_type, text, chat_id):
         if message_type == 'incoming':

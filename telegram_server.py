@@ -79,7 +79,10 @@ async def send_selection(message_data: Message):
     chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
     cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
 
-    if cgpt_response_data:
+    if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
+        await tg_manager.bot.send_message(chat_id=chat_id,
+                                          text=config.get("REPLY_UNKNOWN_ERROR"))
+    else:
         text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
         chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
 
@@ -126,8 +129,6 @@ async def send_selection(message_data: Message):
         except KeyError:
             await tg_manager.bot.send_message(chat_id=chat_id,
                                               text=config.get("REPLY_SEARCH_ERROR"))
-    # else:
-    #     ...
 
 @tg_manager.dp.message_handler(content_types=tg_manager.any_but_text)
 async def any_but_text_message_handler(message_data: Message):

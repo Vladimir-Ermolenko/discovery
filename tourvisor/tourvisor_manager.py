@@ -103,11 +103,11 @@ class TourvisorManager:
         if int(child) > 0:
             params_request["child"] = child
         if int(child_age_1) > 0:
-            params_request["child_age_1"] = child_age_1
+            params_request["childage1"] = child_age_1
         if int(child_age_2) > 0:
-            params_request["child_age_2"] = child_age_2
+            params_request["childage2"] = child_age_2
         if int(child_age_3) > 0:
-            params_request["child_age_3"] = child_age_3
+            params_request["childage3"] = child_age_3
         if int(stars) > 0:
             params_request["stars"] = stars
         if int(meal) != 0:
