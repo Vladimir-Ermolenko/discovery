@@ -1,5 +1,5 @@
 .idea
 venv
 resources/config.yaml
-test.py
+test*
 logs

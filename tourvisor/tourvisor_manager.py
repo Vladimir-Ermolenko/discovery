@@ -1,14 +1,10 @@
+import random
+import time
 import requests
 import json
-import time
 from pathlib import Path
 from datetime import datetime, timedelta
 from collections import defaultdict
-
-import pyperclip
-import random
-import time
-from datetime import datetime
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
@@ -45,7 +41,10 @@ class TourvisorManager:
 
         self.chrome_options = Options()
         self.chrome_options.add_argument("user-data-dir=selenium")
-        self.chrome_options.add_argument("--remote-debugging-port=9222")
+        # self.chrome_options.add_argument("--headless=new")  # or just "--headless"
+        # self.chrome_options.add_argument("--window-size=1920,1080")  # <-- set screen size
+        # self.chrome_options.add_argument("--no-sandbox")
+        # self.chrome_options.add_argument("--disable-dev-shm-usage")
         self.driver = webdriver.Chrome(options=self.chrome_options)
 
     def get_request_params(self, params: dict[str: any]):
@@ -296,7 +295,7 @@ class TourvisorManager:
             date_to = datetime.strftime(today, "%d.%m.%Y")
 
         wait = WebDriverWait(self.driver, 10)
-        self.driver.set_page_load_timeout(10)
+        self.driver.set_page_load_timeout(30)
         try:
             self.driver.get(self.web_search_url)
         except TimeoutException:
@@ -450,7 +449,6 @@ class TourvisorManager:
             hotel_name = hotel_object.text.strip()
             if any(hotel_name.startswith(hotel) for hotel in hotels):
                 hotel_object.click()
-                print(f"Clicked hotel with name: {hotel_name}")
 
         budget_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVBudgetFilter")))
         budget_button.click()
@@ -504,11 +502,12 @@ class TourvisorManager:
         )
         share_link_button.click()
 
-        copy_button = wait.until(
-            EC.element_to_be_clickable((By.CSS_SELECTOR, '.TVShareLinkPanelCopyBtn.TVMobileResultBtn'))
-        )
-        copy_button.click()
-        selection_link = pyperclip.paste()
+        # copy_button = wait.until(
+        #     EC.element_to_be_clickable((By.CSS_SELECTOR, '.TVShareLinkPanelCopyBtn.TVMobileResultBtn'))
+        # )
+        # copy_button.click()
+        # selection_link = pyperclip.paste()
+        selection_link = "https://dscv.ru/" + "#" + self.driver.current_url.split("#")[-1]
 
         self.driver.execute_script("""
                     const modal = document.querySelector('.TVModalContainer.TVShareWindow');
