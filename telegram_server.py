@@ -33,6 +33,9 @@ tourvisor_manager = TourvisorManager(
     result_url=config.get("TOURVISOR_RESULT_URL"),
     login=config.get("TOURVISOR_LOGIN"),
     password=config.get("TOURVISOR_PASSWORD"),
+    web_search_url = config.get("TOURVISOR_WEB_SEARCH_URL"),
+    web_login = config.get("TOURVISOR_WEB_LOGIN"),
+    web_password = config.get("TOURVISOR_WEB_PASSWORD"),
     dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
 )
 app = FastAPI()
@@ -85,7 +88,6 @@ async def send_selection(message_data: Message):
     else:
         text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
         chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
-
         try:
             params = json.loads(text)
         except ValueError:
@@ -94,12 +96,17 @@ async def send_selection(message_data: Message):
                                               text=config.get("REPLY_UNKNOWN_ERROR"))
             return
 
-        departure, country, region, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, meal, min_budget, max_budget, params_dict = tourvisor_manager.get_request_params(params)
+        params_processed = tourvisor_manager.get_request_params(params)
         logger.info(f"Params found: {params}")
-        if "NULL" in params_dict.values() or None in params_dict.values():
+        if (
+                "NULL" in params_processed["api_params"].values()
+                or None in params_processed["api_params"].values()
+                # or "NULL" in params_processed["web_params"].values()
+                # or None in params_processed["web_params"].values()
+        ):
             null_params = set()
             params_in_russian = tourvisor_manager.params_in_russian_dict
-            for param_name, param_value in params_dict.items():
+            for param_name, param_value in params_processed["api_params"].items():
                 if param_value == "NULL" or param_value is None:
                     param_in_russian = params_in_russian.get(param_name)
                     null_params.add(param_in_russian)
@@ -111,17 +118,21 @@ async def send_selection(message_data: Message):
             return
 
         try:
-            selection = tourvisor_manager.search_tours(departure, country, region, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, meal, min_budget, max_budget)
+            selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
             if selection is None:
-                date_from = tourvisor_manager.subtract_days(date_from, 4)
-                date_to = tourvisor_manager.add_days(date_to, 4)
-                selection = tourvisor_manager.search_tours(departure, country, region, date_from, date_to, nights_from, nights_to, adults, child, child_age_1, child_age_2, child_age_3, stars, min_budget, max_budget, extended_dates=1)
+                params_processed["api_params"]["date_from"] = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
+                params_processed["api_params"]["date_to"] = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"], extended_dates=1)
 
                 if selection is None:
                     await tg_manager.bot.send_message(chat_id=chat_id,
                                                       text=config.get("REPLY_NO_HOTELS_FOUND"))
                     return
             logger.info(f"Selection: {selection}")
+
+            selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
+            selection = selection + "\n" + selection_link
+
             await tg_manager.bot.send_message(chat_id=chat_id,
                                               text=selection)
         # we do catch KeyException here as we get it when we try to process an error message as an API response
