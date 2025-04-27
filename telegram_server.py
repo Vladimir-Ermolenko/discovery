@@ -1,5 +1,6 @@
 import json
 import uvicorn
+import asyncio
 from fastapi import FastAPI
 from fastapi.requests import Request
 from fastapi.responses import PlainTextResponse
@@ -59,9 +60,13 @@ async def webhook(request: Request):
     """
     update = Update(**await request.json())
     tg_manager.update_id = update.update_id
-    await tg_manager.dp.process_update(update)
 
+    # Respond to Telegram immediately so it doesn't resend the update.
     response = PlainTextResponse("ok", status_code=200)
+
+    # Process the update asynchronously in the background
+    asyncio.create_task(tg_manager.dp.process_update(update))
+
     return response
 
 @tg_manager.dp.message_handler(commands=["start", "help"])
