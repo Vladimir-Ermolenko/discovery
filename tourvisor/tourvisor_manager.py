@@ -265,10 +265,10 @@ class TourvisorManager:
     def get_selection_link(self, params, hotels):
         chrome_options = Options()
         chrome_options.add_argument("user-data-dir=selenium")
-        # chrome_options.add_argument("--headless=new")  # or just "--headless"
-        # chrome_options.add_argument("--window-size=1920,1080")  # <-- set screen size
-        # chrome_options.add_argument("--no-sandbox")
-        # chrome_options.add_argument("--disable-dev-shm-usage")
+        chrome_options.add_argument("--headless=new")  # or just "--headless"
+        chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
+        chrome_options.add_argument("--no-sandbox")
+        chrome_options.add_argument("--disable-dev-shm-usage")
         driver = webdriver.Chrome(options=chrome_options)
 
         date_from = params.get("date_from")
@@ -427,11 +427,19 @@ class TourvisorManager:
                 radio.click()
                 break
 
-        if regions != 0:
-            region_checkbox = wait.until(
-                EC.presence_of_element_located((By.XPATH, f'//div[@class="TVCheckBox" and text()="{regions}"]'))
-            )
-            region_checkbox.click()
+        # if regions != 0:
+        #     region_checkbox = wait.until(
+        #         EC.presence_of_element_located((By.XPATH, f'//div[@class="TVCheckBox" and text()="{regions}"]'))
+        #     )
+        #     region_checkbox.click()
+        checkboxes = driver.find_elements(By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M")
+
+        for checkbox in checkboxes:
+            if checkbox.text.strip() == regions:
+                checkbox.click()
+                break
+        else:
+            return f"Region {regions} not found."
 
         hotel_list_container = wait.until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVHotelList")))
@@ -531,6 +539,8 @@ class TourvisorManager:
         confirm_new_selection_button = actions_control.find_element(By.CSS_SELECTOR,
                                                                     ".TVActionsButton.TVNewCartConfirmYes")
         confirm_new_selection_button.click()
+
+        driver.quit()
 
         return selection_link
 
