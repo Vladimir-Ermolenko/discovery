@@ -39,14 +39,6 @@ class TourvisorManager:
         self.actual_max_budget = 0
         self.cheapest = 0
 
-        self.chrome_options = Options()
-        self.chrome_options.add_argument("user-data-dir=selenium")
-        # self.chrome_options.add_argument("--headless=new")  # or just "--headless"
-        # self.chrome_options.add_argument("--window-size=1920,1080")  # <-- set screen size
-        # self.chrome_options.add_argument("--no-sandbox")
-        # self.chrome_options.add_argument("--disable-dev-shm-usage")
-        self.driver = webdriver.Chrome(options=self.chrome_options)
-
     def get_request_params(self, params: dict[str: any]):
         params_processed = {
             "api_params": {},
@@ -271,6 +263,14 @@ class TourvisorManager:
         return selection_message, hotel_list
 
     def get_selection_link(self, params, hotels):
+        chrome_options = Options()
+        chrome_options.add_argument("user-data-dir=selenium")
+        # chrome_options.add_argument("--headless=new")  # or just "--headless"
+        # chrome_options.add_argument("--window-size=1920,1080")  # <-- set screen size
+        # chrome_options.add_argument("--no-sandbox")
+        # chrome_options.add_argument("--disable-dev-shm-usage")
+        driver = webdriver.Chrome(options=chrome_options)
+
         date_from = params.get("date_from")
         date_to = params.get("date_to")
         departure = params.get("departure")
@@ -294,15 +294,15 @@ class TourvisorManager:
         if datetime.strptime(date_to, "%d.%m.%Y").date() < today:
             date_to = datetime.strftime(today, "%d.%m.%Y")
 
-        wait = WebDriverWait(self.driver, 10)
-        self.driver.set_page_load_timeout(30)
+        wait = WebDriverWait(driver, 15)
+        driver.set_page_load_timeout(30)
         try:
-            self.driver.get(self.web_search_url)
+            driver.get(self.web_search_url)
         except TimeoutException:
             return "Page load timed out"
         except WebDriverException as e:
             return f"WebDriver error: {e}"
-        if self.driver.current_url != "https://pro.tourvisor.ru/search":
+        if driver.current_url != "https://pro.tourvisor.ru/search":
             email_input = wait.until(EC.presence_of_element_located((By.XPATH, "//input[@type='email']")))
             email_input.click()
             email_input.send_keys(self.web_login)
@@ -321,7 +321,7 @@ class TourvisorManager:
         country_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVCountryFilter")))
         country_filter_button.click()
         try:
-            country_exact_button = WebDriverWait(self.driver, 5).until(
+            country_exact_button = WebDriverWait(driver, 5).until(
                 EC.presence_of_element_located((By.XPATH, f"//*[contains(text(), '{country}')]")))
             country_exact_button.click()
             time.sleep(0.3)
@@ -340,6 +340,7 @@ class TourvisorManager:
             next_month_button = wait.until(
                 EC.presence_of_element_located((By.CLASS_NAME, "TVCalendarSliderViewRightButton")))
             next_month_button.click()
+            time.sleep(0.1)
         date_from_day = date_from_object.day
         date_from_calendar = wait.until(EC.presence_of_element_located((
             By.XPATH, f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_from_month_russian}')]]"
@@ -354,6 +355,7 @@ class TourvisorManager:
             next_month_button = wait.until(
                 EC.presence_of_element_located((By.CLASS_NAME, "TVCalendarSliderViewRightButton")))
             next_month_button.click()
+            time.sleep(0.1)
         date_to_day = date_to_object.day
         date_to_calendar = wait.until(EC.presence_of_element_located((
             By.XPATH, f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_to_month_russian}')]]"
@@ -410,7 +412,7 @@ class TourvisorManager:
         if meal != 0:
             meal_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVMealFilter")))
             meal_button.click()
-            radio_blocks = self.driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
+            radio_blocks = driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
             for radio in radio_blocks:
                 if radio.text.split(' ')[0] == meal:
                     radio.click()
@@ -419,7 +421,7 @@ class TourvisorManager:
         rating = "4"
         rating_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVHotelRatingFilter")))
         rating_button.click()
-        radio_blocks = self.driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
+        radio_blocks = driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
         for radio in radio_blocks:
             if radio.text.split(',')[0] == rating:
                 radio.click()
@@ -435,7 +437,7 @@ class TourvisorManager:
                 EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVHotelList")))
         previous_height = 0
         while True:
-            self.driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", hotel_list_container)
+            driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", hotel_list_container)
             time.sleep(0.5)
 
             hotels_object_list = hotel_list_container.find_elements(By.CSS_SELECTOR, "div.TVCheckBox")
@@ -470,11 +472,11 @@ class TourvisorManager:
         )
         find_button.click()
 
-        WebDriverWait(self.driver, 60).until(
+        WebDriverWait(driver, 60).until(
             EC.invisibility_of_element_located((By.CLASS_NAME, "TVProgressBar"))
         )
 
-        tours = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[:len(hotels)]
+        tours = driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[:len(hotels)]
         for tour in tours:
             try:
                 expand_button = tour.find_element(By.CLASS_NAME, "TVResultItemPriceValueArrow")
@@ -502,14 +504,9 @@ class TourvisorManager:
         )
         share_link_button.click()
 
-        # copy_button = wait.until(
-        #     EC.element_to_be_clickable((By.CSS_SELECTOR, '.TVShareLinkPanelCopyBtn.TVMobileResultBtn'))
-        # )
-        # copy_button.click()
-        # selection_link = pyperclip.paste()
-        selection_link = "https://dscv.ru/" + "#" + self.driver.current_url.split("#")[-1]
+        selection_link = "https://dscv.ru/" + "#" + driver.current_url.split("#")[-1]
 
-        self.driver.execute_script("""
+        driver.execute_script("""
                     const modal = document.querySelector('.TVModalContainer.TVShareWindow');
                     if (modal) {
                         const closeBtn = modal.querySelector('.TVClosePopUp');
@@ -528,7 +525,7 @@ class TourvisorManager:
         )
         new_selection_button.click()
 
-        actions_control = WebDriverWait(self.driver, 10).until(
+        actions_control = WebDriverWait(driver, 10).until(
             EC.visibility_of_element_located((By.CLASS_NAME, "TVActionsControl"))
         )
         confirm_new_selection_button = actions_control.find_element(By.CSS_SELECTOR,
