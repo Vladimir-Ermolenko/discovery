@@ -125,8 +125,12 @@ async def send_selection(message_data: Message):
         try:
             selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
             if selection is None:
-                params_processed["api_params"]["date_from"] = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
-                params_processed["api_params"]["date_to"] = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+                new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
+                new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+                params_processed["api_params"]["date_from"] = new_date_from
+                params_processed["api_params"]["date_to"] = new_date_to
+                params_processed["web_params"]["date_from"] = new_date_from
+                params_processed["web_params"]["date_to"] = new_date_to
                 selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"], extended_dates=1)
 
                 if selection is None:

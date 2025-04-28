@@ -190,7 +190,7 @@ class TourvisorManager:
 
                 hotels_found = status["hotelsfound"]
                 if hotels_found == 0:
-                    return None
+                    return None, None
 
                 params_result["type"] = "result"
                 params_result["onpage"] = hotels_found
@@ -273,6 +273,11 @@ class TourvisorManager:
 
         date_from = params.get("date_from")
         date_to = params.get("date_to")
+        today = datetime.today().date()
+        if datetime.strptime(date_from, "%d.%m.%Y").date() < today:
+            date_from = datetime.strftime(today, "%d.%m.%Y")
+        if datetime.strptime(date_to, "%d.%m.%Y").date() < today:
+            date_to = datetime.strftime(today, "%d.%m.%Y")
         departure = params.get("departure")
         country = params.get("country")
         nights_from = params.get("nights_from")
@@ -286,13 +291,6 @@ class TourvisorManager:
         regions = params.get("regions")
         min_budget = params.get("min_budget")
         max_budget = params.get("max_budget")
-
-
-        today = datetime.today().date()
-        if datetime.strptime(date_from, "%d.%m.%Y").date() < today:
-            date_from = datetime.strftime(today, "%d.%m.%Y")
-        if datetime.strptime(date_to, "%d.%m.%Y").date() < today:
-            date_to = datetime.strftime(today, "%d.%m.%Y")
 
         wait = WebDriverWait(driver, 15)
         driver.set_page_load_timeout(30)
