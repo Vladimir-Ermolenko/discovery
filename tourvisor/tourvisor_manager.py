@@ -432,14 +432,15 @@ class TourvisorManager:
         #         EC.presence_of_element_located((By.XPATH, f'//div[@class="TVCheckBox" and text()="{regions}"]'))
         #     )
         #     region_checkbox.click()
-        checkboxes = driver.find_elements(By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M")
 
-        for checkbox in checkboxes:
-            if checkbox.text.strip() == regions:
-                checkbox.click()
-                break
-        else:
-            return f"Region {regions} not found."
+        if regions != 0:
+            checkboxes = driver.find_elements(By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M")
+            for checkbox in checkboxes:
+                if checkbox.text.strip() == regions:
+                    checkbox.click()
+                    break
+            else:
+                return f"Region {regions} not found."
 
         hotel_list_container = wait.until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVHotelList")))
