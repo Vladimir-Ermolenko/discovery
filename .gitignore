@@ -3,3 +3,4 @@ venv
 resources/config.yaml
 test*
 logs
+selenium

@@ -30,7 +30,7 @@ class ChatGPTManager:
         payload = {
             "model": "gpt-4o",
             "messages": self.message_history.get(chat_id),
-            "max_tokens": 150  # Prevents excessive billing
+            "max_tokens": 200  # Prevents excessive billing
         }
 
         try:

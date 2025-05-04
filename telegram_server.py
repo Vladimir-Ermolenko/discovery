@@ -80,7 +80,6 @@ async def send_instruction(message_data: Message):
 async def send_selection(message_data: Message):
     logger.info("Received text message data: {message_data}".format(message_data=message_data))
 
-    # add handling for multiple same messages if there is an error with webhook
     update_id, chat_id, text = tg_manager.process_message_data(message_data)
     tg_manager.update_id = None     # why do we need it?
 
@@ -106,8 +105,6 @@ async def send_selection(message_data: Message):
         if (
                 "NULL" in params_processed["api_params"].values()
                 or None in params_processed["api_params"].values()
-                # or "NULL" in params_processed["web_params"].values()
-                # or None in params_processed["web_params"].values()
         ):
             null_params = set()
             params_in_russian = tourvisor_manager.params_in_russian_dict

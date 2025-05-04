@@ -21,6 +21,7 @@ class TourvisorManager:
         self.departure_dict = {}
         self.country_dict = {}
         self.region_dict = {}
+        self.subregion_dict = {}
         self.meal_dict = {}
         self.meal_web_dict = {}
         self.params_in_russian_dict = {}
@@ -35,6 +36,7 @@ class TourvisorManager:
         self.web_search_url = web_search_url
         self.web_login = web_login
         self.web_password = web_password
+        self.driver = None
 
         self.actual_max_budget = 0
         self.cheapest = 0
@@ -57,6 +59,14 @@ class TourvisorManager:
         else:
             params_processed["api_params"]["regions"] = int(region_value)
             params_processed["web_params"]["regions"] = int(region_value)
+
+        subregion_value = params.get("subregions")  # subregion value is not used in web selection now as we can filter the needed info by hotels
+        if subregion_value != 0 and subregion_value != "0":
+            params_processed["api_params"]["subregions"] = self.subregion_dict.get(subregion_value.lower())
+            params_processed["web_params"]["subregions"] = subregion_value
+        else:
+            params_processed["api_params"]["subregions"] = int(subregion_value)
+            params_processed["web_params"]["subregions"] = int(subregion_value)
 
         params_processed["api_params"]["date_from"] = params.get("date_from")
         params_processed["web_params"]["date_from"] = params.get("date_from")
@@ -131,7 +141,6 @@ class TourvisorManager:
             "authpass": self.password,
             "departure": params.get("departure"),
             "country": params.get("country"),
-            "regions": params.get("regions"),
             "datefrom": date_from,
             "dateto": date_to,
             "nightsfrom": params.get("nights_from"),
@@ -141,6 +150,12 @@ class TourvisorManager:
             "hideregular": 1,
             "format": "json"
         }
+        regions = params.get("regions")
+        if regions:
+            params_request["regions"] = regions
+        subregions = params.get("subregions")
+        if subregions:
+            params_request["subregions"] = subregions
         min_budget = params.get("min_budget")
         if int(min_budget) > 0:
             params_request["pricefrom"] = min_budget
@@ -163,7 +178,7 @@ class TourvisorManager:
         if int(stars) > 0:
             params_request["stars"] = stars
         meal = params.get("meal")
-        if meal != 0:
+        if meal:
             params_request["meal"] = meal
 
         # add handling of all kinds of request exceptions here and in other places
@@ -212,6 +227,7 @@ class TourvisorManager:
             self.departure_dict = whole_dict["departures"]
             self.country_dict = whole_dict["countries"]
             self.region_dict = whole_dict["regions"]
+            self.subregion_dict = whole_dict["subregions"]
             self.params_in_russian_dict = whole_dict["search_params_in_russian"]
             self.meal_dict = whole_dict["meals"]
             self.meal_web_dict = whole_dict["meals_web"]
@@ -264,12 +280,16 @@ class TourvisorManager:
 
     def get_selection_link(self, params, hotels):
         chrome_options = Options()
-        chrome_options.add_argument("user-data-dir=selenium")
-        chrome_options.add_argument("--headless=new")  # or just "--headless"
-        chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
-        chrome_options.add_argument("--no-sandbox")
-        chrome_options.add_argument("--disable-dev-shm-usage")
-        driver = webdriver.Chrome(options=chrome_options)
+        selenium_dir = "/Users/voverm/PycharmProjects/discovery/selenium"
+        # selenium_dir = "/root/discovery/selenium"
+        chrome_options.add_argument(f"user-data-dir={selenium_dir}")
+        # chrome_options.add_argument("--headless=new")  # or just "--headless"
+        # chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
+        # chrome_options.add_argument("--no-sandbox")
+        # chrome_options.add_argument("--disable-dev-shm-usage")
+        if self.driver:
+            self.driver.quit()
+        self.driver = webdriver.Chrome(options=chrome_options)
 
         date_from = params.get("date_from")
         date_to = params.get("date_to")
@@ -292,15 +312,15 @@ class TourvisorManager:
         min_budget = params.get("min_budget")
         max_budget = params.get("max_budget")
 
-        wait = WebDriverWait(driver, 15)
-        driver.set_page_load_timeout(30)
+        wait = WebDriverWait(self.driver, 15)
+        self.driver.set_page_load_timeout(30)
         try:
-            driver.get(self.web_search_url)
+            self.driver.get(self.web_search_url)
         except TimeoutException:
             return "Page load timed out"
         except WebDriverException as e:
             return f"WebDriver error: {e}"
-        if driver.current_url != "https://pro.tourvisor.ru/search":
+        if self.driver.current_url != "https://pro.tourvisor.ru/search":
             email_input = wait.until(EC.presence_of_element_located((By.XPATH, "//input[@type='email']")))
             email_input.click()
             email_input.send_keys(self.web_login)
@@ -319,7 +339,7 @@ class TourvisorManager:
         country_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVCountryFilter")))
         country_filter_button.click()
         try:
-            country_exact_button = WebDriverWait(driver, 5).until(
+            country_exact_button = WebDriverWait(self.driver, 5).until(
                 EC.presence_of_element_located((By.XPATH, f"//*[contains(text(), '{country}')]")))
             country_exact_button.click()
             time.sleep(0.3)
@@ -410,7 +430,7 @@ class TourvisorManager:
         if meal != 0:
             meal_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVMealFilter")))
             meal_button.click()
-            radio_blocks = driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
+            radio_blocks = self.driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
             for radio in radio_blocks:
                 if radio.text.split(' ')[0] == meal:
                     radio.click()
@@ -419,20 +439,14 @@ class TourvisorManager:
         rating = "4"
         rating_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVHotelRatingFilter")))
         rating_button.click()
-        radio_blocks = driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
+        radio_blocks = self.driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
         for radio in radio_blocks:
             if radio.text.split(',')[0] == rating:
                 radio.click()
                 break
 
-        # if regions != 0:
-        #     region_checkbox = wait.until(
-        #         EC.presence_of_element_located((By.XPATH, f'//div[@class="TVCheckBox" and text()="{regions}"]'))
-        #     )
-        #     region_checkbox.click()
-
         if regions != 0:
-            checkboxes = driver.find_elements(By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M")
+            checkboxes = self.driver.find_elements(By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M")
             for checkbox in checkboxes:
                 if checkbox.text.strip() == regions:
                     checkbox.click()
@@ -444,7 +458,7 @@ class TourvisorManager:
                 EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVHotelList")))
         previous_height = 0
         while True:
-            driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", hotel_list_container)
+            self.driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", hotel_list_container)
             time.sleep(0.5)
 
             hotels_object_list = hotel_list_container.find_elements(By.CSS_SELECTOR, "div.TVCheckBox")
@@ -479,11 +493,11 @@ class TourvisorManager:
         )
         find_button.click()
 
-        WebDriverWait(driver, 60).until(
+        WebDriverWait(self.driver, 60).until(
             EC.invisibility_of_element_located((By.CLASS_NAME, "TVProgressBar"))
         )
 
-        tours = driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[:len(hotels)]
+        tours = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[:len(hotels)]
         for tour in tours:
             try:
                 expand_button = tour.find_element(By.CLASS_NAME, "TVResultItemPriceValueArrow")
@@ -511,9 +525,9 @@ class TourvisorManager:
         )
         share_link_button.click()
 
-        selection_link = "https://dscv.ru/" + "#" + driver.current_url.split("#")[-1]
+        selection_link = "https://dscv.ru/" + "#" + self.driver.current_url.split("#")[-1]
 
-        driver.execute_script("""
+        self.driver.execute_script("""
                     const modal = document.querySelector('.TVModalContainer.TVShareWindow');
                     if (modal) {
                         const closeBtn = modal.querySelector('.TVClosePopUp');
@@ -532,14 +546,14 @@ class TourvisorManager:
         )
         new_selection_button.click()
 
-        actions_control = WebDriverWait(driver, 10).until(
+        actions_control = WebDriverWait(self.driver, 10).until(
             EC.visibility_of_element_located((By.CLASS_NAME, "TVActionsControl"))
         )
         confirm_new_selection_button = actions_control.find_element(By.CSS_SELECTOR,
                                                                     ".TVActionsButton.TVNewCartConfirmYes")
         confirm_new_selection_button.click()
 
-        driver.quit()
+        self.driver.quit()
 
         return selection_link
 
