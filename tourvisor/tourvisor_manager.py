@@ -215,7 +215,7 @@ class TourvisorManager:
 
                 return selection, hotel_list
 
-            except requests.exceptions.ConnectionError or requests.exceptions.Timeout:
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
                 tries -= 1
                 time.sleep(2)
         else:
@@ -257,7 +257,7 @@ class TourvisorManager:
             if number == 4:
                 break
             number += 1
-            selection_message += "{number}. Страна: {country_name}\nКурорт: {region_name}\nКоличество ночей: {nights}\nДата вылета: {fly_date}\nНазвание отеля: {hotel_name}\nКоличество звёзд отеля: {hotel_stars}\nОписание отеля: {hotel_description}\nПитание: {meal_russian}\nСтоимость: {price} рублей\n\n".format(
+            selection_message += "{number}. Страна: {country_name}\nКурорт: {region_name}\nКоличество ночей: {nights}\nДата вылета: {fly_date}\nНазвание отеля: {hotel_name}\nКоличество звёзд отеля: {hotel_stars}\nОписание отеля: {hotel_description}\nПитание: {meal_russian}\nСтоимость: {price} рублей\n".format(
                 number=number,
                 country_name=hotel["countryname"],
                 region_name=hotel["regionname"],
@@ -397,11 +397,11 @@ class TourvisorManager:
 
         children_age = []
         if int(child_age_1) > 0:
-            children_age.append(child_age_1)
+            children_age.append(int(child_age_1))
         if int(child_age_2) > 0:
-            children_age.append(child_age_2)
+            children_age.append(int(child_age_2))
         if int(child_age_3) > 0:
-            children_age.append(child_age_3)
+            children_age.append(int(child_age_3))
 
         tourists_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVTouristsFilter")))
         tourists_button.click()
@@ -413,6 +413,8 @@ class TourvisorManager:
 
         add_kid_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVTouristDynamic")))
         for child_age in children_age:
+            if child_age < 2:
+                child_age = 'до 2'
             add_kid_button.click()
             age_button = wait.until(EC.element_to_be_clickable((
                 By.XPATH,

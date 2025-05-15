@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.requests import Request
 from fastapi.responses import PlainTextResponse
 from aiogram.types import Update
+from selenium.common.exceptions import NoSuchElementException, TimeoutException, WebDriverException
 
 from utils.config_reader import ConfigReader
 from utils.logging_configurator import LoggingConfigurator
@@ -114,7 +115,7 @@ async def send_selection(message_data: Message):
                     null_params.add(param_in_russian)
             null_params_string = ", ".join(null_params)
 
-            logger.info(f"Didn't receive params: {null_params_string}.")
+            logger.error(f"Didn't receive params: {null_params_string}.")
             await tg_manager.bot.send_message(chat_id=chat_id,
                                               text=config.get("REPLY_NOT_ENOUGH_PARAMS").format(params=null_params_string))
             return
@@ -136,8 +137,14 @@ async def send_selection(message_data: Message):
                     return
             logger.info(f"Selection: {selection}")
 
-            selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
-            selection = selection + "\n" + selection_link
+            logger.info("Trying to create link")
+            try:
+                selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
+                selection += "\n" + selection_link
+                logger.info("Created link successfully")
+            except (NoSuchElementException, TimeoutException, WebDriverException) as e:
+                logger.error(f"Failed to create selection link due to this error: {e}", exc_info=True)
+                selection += "\n" + "К сожалению, не удалось сформировать ссылку на подборку. Попробуйте отправить запрос снова."
 
             await tg_manager.bot.send_message(chat_id=chat_id,
                                               text=selection)
