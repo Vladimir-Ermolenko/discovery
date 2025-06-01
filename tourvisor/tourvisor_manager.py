@@ -181,7 +181,6 @@ class TourvisorManager:
         if meal:
             params_request["meal"] = meal
 
-        # add handling of all kinds of request exceptions here and in other places
         tries = 5
         while tries > 0:
             try:
@@ -236,9 +235,9 @@ class TourvisorManager:
     def create_selection(self, search_result, hotels_found, extended_dates):
         hotel_list = []
         if extended_dates:
-            selection_message = "На конкретную дату, к сожалению, нет рейсов, поэтому я подобрал для Вас туры в промежутке 4-х дней от выбранной даты:\n\n"
+            selection_message = "На конкретную дату, к сожалению, нет рейсов, поэтому я подобрал для Вас туры в промежутке 4-х дней от выбранной даты:\n"
         else:
-            selection_message = "Вот подборка туров по вашему запросу:\n\n"
+            selection_message = "Вот подборка туров по вашему запросу:\n"
 
         if self.cheapest:
             tours_list = search_result["data"]["result"]["hotel"]
@@ -257,7 +256,7 @@ class TourvisorManager:
             if number == 4:
                 break
             number += 1
-            selection_message += "{number}. Страна: {country_name}\nКурорт: {region_name}\nКоличество ночей: {nights}\nДата вылета: {fly_date}\nНазвание отеля: {hotel_name}\nКоличество звёзд отеля: {hotel_stars}\nОписание отеля: {hotel_description}\nПитание: {meal_russian}\nСтоимость: {price} рублей\n".format(
+            selection_message += "\n{number}. Страна: {country_name}\nКурорт: {region_name}\nКоличество ночей: {nights}\nДата вылета: {fly_date}\nНазвание отеля: {hotel_name}\nКоличество звёзд отеля: {hotel_stars}\nОписание отеля: {hotel_description}\nПитание: {meal_russian}\nСтоимость: {price} рублей\n".format(
                 number=number,
                 country_name=hotel["countryname"],
                 region_name=hotel["regionname"],
@@ -314,12 +313,7 @@ class TourvisorManager:
 
         wait = WebDriverWait(self.driver, 15)
         self.driver.set_page_load_timeout(30)
-        try:
-            self.driver.get(self.web_search_url)
-        except TimeoutException:
-            return "Page load timed out"
-        except WebDriverException as e:
-            return f"WebDriver error: {e}"
+        self.driver.get(self.web_search_url)
         if self.driver.current_url != "https://pro.tourvisor.ru/search":
             email_input = wait.until(EC.presence_of_element_located((By.XPATH, "//input[@type='email']")))
             email_input.click()
@@ -343,8 +337,10 @@ class TourvisorManager:
                 EC.presence_of_element_located((By.XPATH, f"//*[contains(text(), '{country}')]")))
             country_exact_button.click()
             time.sleep(0.3)
-        except NoSuchElementException:
-            return f"There are no tours to this destination from the chosen city"
+        except NoSuchElementException as original_exc:
+            raise NoSuchElementException(
+                "There are no tours to this destination from the chosen city."
+            ) from original_exc
 
         dates_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVFlyDatesFilter")))
         dates_filter_button.click()
@@ -454,7 +450,7 @@ class TourvisorManager:
                     checkbox.click()
                     break
             else:
-                return f"Region {regions} not found."
+                raise NoSuchElementException(f"Region {regions} not found.")
 
         hotel_list_container = wait.until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVHotelList")))
