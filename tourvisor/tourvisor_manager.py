@@ -355,7 +355,7 @@ class TourvisorManager:
                 EC.presence_of_element_located((By.CLASS_NAME, "TVCalendarSliderViewRightButton")))
             time.sleep(0.1)
             next_month_button.click()
-            time.sleep(0.5)
+            time.sleep(1)
         date_from_day = date_from_object.day
         date_from_calendar = wait.until(EC.presence_of_element_located((
             By.XPATH, f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_from_month_russian}')]]"
@@ -369,8 +369,9 @@ class TourvisorManager:
         for _ in range(date_to_month_diff):
             next_month_button = wait.until(
                 EC.presence_of_element_located((By.CLASS_NAME, "TVCalendarSliderViewRightButton")))
-            next_month_button.click()
             time.sleep(0.1)
+            next_month_button.click()
+            time.sleep(1)
         date_to_day = date_to_object.day
         date_to_calendar = wait.until(EC.presence_of_element_located((
             By.XPATH, f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_to_month_russian}')]]"
