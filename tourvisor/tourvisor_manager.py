@@ -60,10 +60,20 @@ class TourvisorManager:
             params_processed["api_params"]["regions"] = int(region_value)
             params_processed["web_params"]["regions"] = int(region_value)
 
+        # there are cases when gpt gets region as subregion
         subregion_value = params.get("subregions")  # subregion value is not used in web selection now as we can filter the needed info by hotels
         if subregion_value != 0 and subregion_value != "0":
-            params_processed["api_params"]["subregions"] = self.subregion_dict.get(subregion_value.lower())
-            params_processed["web_params"]["subregions"] = subregion_value
+            subregion = self.subregion_dict.get(subregion_value.lower())
+            if subregion is None:
+                region = self.region_dict.get(subregion_value.lower())
+                if region is not None and params_processed["api_params"]["regions"] == 0 and params_processed["web_params"]["regions"] == 0:
+                    params_processed["api_params"]["regions"] = region
+                    params_processed["web_params"]["regions"] = subregion_value
+                    params_processed["api_params"]["subregions"] = 0
+                    params_processed["web_params"]["subregions"] = 0
+            else:
+                params_processed["api_params"]["subregions"] = subregion
+                params_processed["web_params"]["subregions"] = subregion_value
         else:
             params_processed["api_params"]["subregions"] = int(subregion_value)
             params_processed["web_params"]["subregions"] = int(subregion_value)
