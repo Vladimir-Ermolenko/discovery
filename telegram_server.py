@@ -176,6 +176,16 @@ async def get_params(request: Request):
             null_params_string = ", ".join(null_params)
 
             logger.error(f"Didn't receive params: {null_params_string}.")
+
+            # added making 2 adults if no adults were found for testing
+            # REMOVE after changing questions in BotHunter
+            if len(null_params) == 1 and "количество взрослых" in null_params:
+                params_processed["api_params"]["adults"] = 2
+                params_processed["web_params"]["adults"] = 2
+                logger.info(f"Added 2 adults as default.")
+
+                return params_processed
+
             return PlainTextResponse("Unprocessable Entity", status_code=422)
 
     return params_processed
