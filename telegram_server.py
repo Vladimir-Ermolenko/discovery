@@ -54,6 +54,7 @@ async def on_startup():
         logger.info(f"Webhook set to {tg_manager.webhook_url}")
     await session_manager.init_session()
 
+# webhook for precessing messages sent to Telegram Bot directly
 @app.post("/webhook")
 async def webhook(request: Request):
     """
@@ -70,6 +71,7 @@ async def webhook(request: Request):
 
     return response
 
+# external webhook to build selection based on received message history
 @app.post("/build_selection")
 async def build_selection(request: Request):
     request = await request.json()
@@ -137,6 +139,46 @@ async def build_selection(request: Request):
         # though here we actually don't really know what happened
         except KeyError:
             return PlainTextResponse("Tourvisor internal error", status_code=500)
+
+@app.post("/get_params")
+async def get_params(request: Request):
+    request = await request.json()
+    logger.info(f"Received API request: {request}")
+    chat_id = request.get("chat_id")
+    text = request.get("text")
+
+    chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
+    cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+
+    if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
+        return PlainTextResponse("GPT internal error", status_code=500)
+    else:
+        text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
+        chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
+        try:
+            params = json.loads(text)
+        except ValueError:
+            logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}")
+            return PlainTextResponse("GPT internal error", status_code=500)
+
+        params_processed = tourvisor_manager.get_request_params(params)
+        logger.info(f"Params found: {params}")
+        if (
+                "NULL" in params_processed["api_params"].values()
+                or None in params_processed["api_params"].values()
+        ):
+            null_params = set()
+            params_in_russian = tourvisor_manager.params_in_russian_dict
+            for param_name, param_value in params_processed["api_params"].items():
+                if param_value == "NULL" or param_value is None:
+                    param_in_russian = params_in_russian.get(param_name)
+                    null_params.add(param_in_russian)
+            null_params_string = ", ".join(null_params)
+
+            logger.error(f"Didn't receive params: {null_params_string}.")
+            return PlainTextResponse("Unprocessable Entity", status_code=422)
+
+    return params_processed
 
 @tg_manager.dp.message_handler(commands=["start", "help"])
 async def send_instruction(message_data: Message):
