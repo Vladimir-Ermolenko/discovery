@@ -90,8 +90,12 @@ async def build_selection(request: Request):
         try:
             params = json.loads(text)
         except ValueError:
-            logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}")
-            return PlainTextResponse("GPT internal error", status_code=500)
+            logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}. Trying to fix.")
+            try:
+                text = text.replace("NULL", "\"NULL\"")
+                params = json.loads(text)
+            except ValueError:
+                return PlainTextResponse("GPT internal error", status_code=500)
 
         params_processed = tourvisor_manager.get_request_params(params)
         logger.info(f"Params found: {params}")
