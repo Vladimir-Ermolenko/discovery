@@ -165,33 +165,20 @@ async def get_params(request: Request):
             logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}")
             return PlainTextResponse("GPT internal error", status_code=500)
 
-        params_processed = tourvisor_manager.get_request_params(params)
         logger.info(f"Params found: {params}")
-        if (
-                "NULL" in params_processed["api_params"].values()
-                or None in params_processed["api_params"].values()
-        ):
-            null_params = set()
+        params_processed = tourvisor_manager.get_request_params(params).get("web_params")
+
+        for param_name, param_value in params_processed.items():
+            null_params_logging = set()
             params_in_russian = tourvisor_manager.params_in_russian_dict
-            for param_name, param_value in params_processed["api_params"].items():
-                if param_value == "NULL" or param_value is None:
-                    param_in_russian = params_in_russian.get(param_name)
-                    null_params.add(param_in_russian)
-            null_params_string = ", ".join(null_params)
+            if param_value == "NULL" or param_value is None:
+                params_processed[param_name] = None
 
-            logger.error(f"Didn't receive params: {null_params_string}.")
+                param_in_russian = params_in_russian.get(param_name)
+                null_params_logging.add(param_in_russian)
 
-            # added making 2 adults if no adults were found for testing
-            # REMOVE after changing questions in BotHunter
-            if len(null_params) == 1 and "количество взрослых" in null_params \
-                    or len(null_params) == 2 and "количество взрослых" in null_params and "количество детей" in null_params:
-                params_processed["api_params"]["adults"] = 2
-                params_processed["web_params"]["adults"] = 2
-                logger.info(f"Added 2 adults as default.")
-
-                return params_processed
-
-            return PlainTextResponse("Unprocessable Entity", status_code=422)
+            null_params_string = ", ".join(null_params_logging)
+            logger.info(f"Didn't receive params: {null_params_string}.")
 
     return params_processed
 
