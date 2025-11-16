@@ -168,15 +168,16 @@ async def get_params(request: Request):
         logger.info(f"Params found: {params}")
         params_processed = tourvisor_manager.get_request_params(params).get("web_params")
 
+        null_params_logging = set()
+        params_in_russian = tourvisor_manager.params_in_russian_dict
         for param_name, param_value in params_processed.items():
-            null_params_logging = set()
-            params_in_russian = tourvisor_manager.params_in_russian_dict
             if param_value == "NULL" or param_value is None:
                 params_processed[param_name] = None
 
                 param_in_russian = params_in_russian.get(param_name)
                 null_params_logging.add(param_in_russian)
 
+        if null_params_logging:
             null_params_string = ", ".join(null_params_logging)
             logger.info(f"Didn't receive params: {null_params_string}.")
 
