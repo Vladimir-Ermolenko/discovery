@@ -99,6 +99,10 @@ async def build_selection(request: Request):
                 return PlainTextResponse("GPT internal error", status_code=500)
 
         params_processed = tourvisor_manager.get_request_params(params)
+        if params_processed["api_params"]["adults"] or params_processed["web_params"]["adults"] == "2+":
+            params_processed["api_params"]["adults"] = 2
+            params_processed["web_params"]["adults"] = 2
+
         logger.info(f"Params found: {params}")
         if (
                 "NULL" in params_processed["api_params"].values()
@@ -216,6 +220,10 @@ async def send_selection(message_data: Message):
             return
 
         params_processed = tourvisor_manager.get_request_params(params)
+        if params_processed["api_params"]["adults"] or params_processed["web_params"]["adults"] == "2+":
+            params_processed["api_params"]["adults"] = 2
+            params_processed["web_params"]["adults"] = 2
+
         logger.info(f"Params found: {params}")
         if (
                 "NULL" in params_processed["api_params"].values()
