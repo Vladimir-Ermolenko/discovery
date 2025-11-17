@@ -244,10 +244,8 @@ class TourvisorManager:
 
     def create_selection(self, search_result, hotels_found, extended_dates):
         hotel_list = []
-        if extended_dates:
-            selection_message = "На конкретную дату, к сожалению, нет рейсов, поэтому я подобрал для Вас туры в промежутке 4-х дней от выбранной даты:\n"
-        else:
-            selection_message = "Вот подборка туров по вашему запросу:\n"
+
+        selection_message = ""
 
         if self.cheapest:
             tours_list = search_result["data"]["result"]["hotel"]

@@ -121,6 +121,7 @@ async def build_selection(request: Request):
 
         try:
             selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+            extended_dates = 0
             if selection is None:
                 new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
                 new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
@@ -128,7 +129,8 @@ async def build_selection(request: Request):
                 params_processed["api_params"]["date_to"] = new_date_to
                 params_processed["web_params"]["date_from"] = new_date_from
                 params_processed["web_params"]["date_to"] = new_date_to
-                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"], extended_dates=1)
+                extended_dates = 1
+                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"], extended_dates=extended_dates)
 
                 if selection is None:
                     return PlainTextResponse("No content", status_code=204)
@@ -137,11 +139,16 @@ async def build_selection(request: Request):
             logger.info("Trying to create link")
             try:
                 selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
-                selection += "\n" + selection_link
+                if extended_dates:
+                    selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
+                else:
+                    selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
+
+                selection = selection_start + selection
                 logger.info("Created link successfully")
             except (NoSuchElementException, TimeoutException, WebDriverException) as e:
                 logger.error(f"Failed to create selection link due to this error: {e}", exc_info=True)
-                selection += "\n" + "К сожалению, не удалось сформировать ссылку на подборку. Попробуйте отправить запрос снова."
+                selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
 
             return {"chat_id": chat_id, "selection": selection}
         # we do catch KeyException here as we get it when we try to process an error message as an API response
