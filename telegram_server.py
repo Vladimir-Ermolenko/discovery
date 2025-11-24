@@ -167,6 +167,7 @@ async def get_params(request: Request):
     cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
 
     if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
+        logger.error(f"Got no response / timeout / other error from GPT: {cgpt_response_data}")
         return PlainTextResponse("GPT internal error", status_code=500)
     else:
         text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
