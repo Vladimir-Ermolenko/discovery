@@ -194,7 +194,25 @@ async def get_params(request: Request):
             null_params_string = ", ".join(null_params_logging)
             logger.info(f"Didn't receive params: {null_params_string}.")
 
-    return params_processed
+    allowed_keys = {
+        "departure",
+        "country",
+        "regions",
+        "subregions",
+        "date_from",
+        "date_to",
+        "nights_from",
+        "nights_to",
+        "adults",
+        "child",
+        "child_age_1",
+        "child_age_2",
+        "child_age_3",
+    }
+
+    filtered_parms = {key: value for key, value in params_processed.items() if key in allowed_keys}
+
+    return filtered_parms
 
 @tg_manager.dp.message_handler(commands=["start", "help"])
 async def send_instruction(message_data: Message):
