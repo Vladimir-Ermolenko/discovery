@@ -75,94 +75,89 @@ async def webhook(request: Request):
 # external webhook to build selection based on received message history
 @app.post("/build_selection")
 async def build_selection(request: Request):
-    request = await request.json()
-    logger.info(f"Received API request: {request}")
-    chat_id = request.get("chat_id")
-    text = request.get("text")
-
-    chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
     try:
-        cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
-    except Exception as e:
-        logger.error(f"Failed to send request: {e}")
-        try:
-            cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
-        except Exception as e:
-            logger.error(f"Failed to send request second time: {e}")
-            cgpt_response_data = "error"
+        request = await request.json()
+        logger.info(f"Received API request: {request}")
+        chat_id = request.get("chat_id")
+        text = request.get("text")
 
-    if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
-        return PlainTextResponse("GPT internal error", status_code=500)
-    else:
-        text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
-        chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
-        try:
-            params = json.loads(text)
-        except ValueError:
-            logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}. Trying to fix.")
+        chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
+        cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+
+        if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
+            return PlainTextResponse("GPT internal error", status_code=500)
+        else:
+            text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
+            chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
             try:
-                text = text.replace("NULL", "\"NULL\"")
                 params = json.loads(text)
             except ValueError:
-                return PlainTextResponse("GPT internal error", status_code=500)
+                logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}. Trying to fix.")
+                try:
+                    text = text.replace("NULL", "\"NULL\"")
+                    params = json.loads(text)
+                except ValueError:
+                    return PlainTextResponse("GPT internal error", status_code=500)
 
-        params_processed = tourvisor_manager.get_request_params(params)
-        if params_processed["api_params"]["adults"] or params_processed["web_params"]["adults"] == "2+":
-            params_processed["api_params"]["adults"] = 2
-            params_processed["web_params"]["adults"] = 2
+            params_processed = tourvisor_manager.get_request_params(params)
+            if params_processed["api_params"]["adults"] or params_processed["web_params"]["adults"] == "2+":
+                params_processed["api_params"]["adults"] = 2
+                params_processed["web_params"]["adults"] = 2
 
-        logger.info(f"Params found: {params}")
-        if (
-                "NULL" in params_processed["api_params"].values()
-                or None in params_processed["api_params"].values()
-        ):
-            null_params = set()
-            params_in_russian = tourvisor_manager.params_in_russian_dict
-            for param_name, param_value in params_processed["api_params"].items():
-                if param_value == "NULL" or param_value is None:
-                    param_in_russian = params_in_russian.get(param_name)
-                    null_params.add(param_in_russian)
-            null_params_string = ", ".join(null_params)
+            logger.info(f"Params found: {params}")
+            if (
+                    "NULL" in params_processed["api_params"].values()
+                    or None in params_processed["api_params"].values()
+            ):
+                null_params = set()
+                params_in_russian = tourvisor_manager.params_in_russian_dict
+                for param_name, param_value in params_processed["api_params"].items():
+                    if param_value == "NULL" or param_value is None:
+                        param_in_russian = params_in_russian.get(param_name)
+                        null_params.add(param_in_russian)
+                null_params_string = ", ".join(null_params)
 
-            logger.error(f"Didn't receive params: {null_params_string}.")
-            return  PlainTextResponse("Unprocessable Entity", status_code=422)
+                logger.error(f"Didn't receive params: {null_params_string}.")
+                return  PlainTextResponse("Unprocessable Entity", status_code=422)
 
-        try:
-            selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
-            extended_dates = 0
-            if selection is None:
-                new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
-                new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
-                params_processed["api_params"]["date_from"] = new_date_from
-                params_processed["api_params"]["date_to"] = new_date_to
-                params_processed["web_params"]["date_from"] = new_date_from
-                params_processed["web_params"]["date_to"] = new_date_to
-                extended_dates = 1
-                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"], extended_dates=extended_dates)
-
-                if selection is None:
-                    return PlainTextResponse("No content", status_code=204)
-            logger.info(f"Selection: {selection}")
-
-            logger.info("Trying to create link")
             try:
-                selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
-                if extended_dates:
-                    selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
-                else:
-                    selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
+                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+                extended_dates = 0
+                if selection is None:
+                    new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
+                    new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+                    params_processed["api_params"]["date_from"] = new_date_from
+                    params_processed["api_params"]["date_to"] = new_date_to
+                    params_processed["web_params"]["date_from"] = new_date_from
+                    params_processed["web_params"]["date_to"] = new_date_to
+                    extended_dates = 1
+                    selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"], extended_dates=extended_dates)
 
-                selection = selection_start + selection
-                logger.info("Created link successfully")
-            except (NoSuchElementException, TimeoutException, WebDriverException) as e:
-                logger.error(f"Failed to create selection link due to this error: {e}", exc_info=True)
-                selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+                    if selection is None:
+                        return PlainTextResponse("No content", status_code=204)
+                logger.info(f"Selection: {selection}")
 
-            return {"chat_id": chat_id, "selection": selection}
-        # we do catch KeyException here as we get it when we try to process an error message as an API response
-        # though here we actually don't really know what happened
-        except KeyError:
-            return PlainTextResponse("Tourvisor internal error", status_code=500)
+                logger.info("Trying to create link")
+                try:
+                    selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
+                    if extended_dates:
+                        selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
+                    else:
+                        selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
+
+                    selection = selection_start + selection
+                    logger.info("Created link successfully")
+                except (NoSuchElementException, TimeoutException, WebDriverException) as e:
+                    logger.error(f"Failed to create selection link due to this error: {e}", exc_info=True)
+                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+
+                return {"chat_id": chat_id, "selection": selection}
+            # we do catch KeyException here as we get it when we try to process an error message as an API response
+            # though here we actually don't really know what happened
+            except KeyError:
+                return PlainTextResponse("Tourvisor internal error", status_code=500)
+    except Exception as e:
+        logger.error(f"Exception occured: {e}")
 
 @app.post("/get_params")
 async def get_params(request: Request):
