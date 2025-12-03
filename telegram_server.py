@@ -2,6 +2,7 @@ import json
 import uvicorn
 import asyncio
 from datetime import datetime
+from requests.exceptions import ReadTimeout, Timeout, RequestException
 from fastapi import FastAPI
 from fastapi.requests import Request
 from fastapi.responses import PlainTextResponse
@@ -118,7 +119,7 @@ async def build_selection(request: Request):
                 null_params_string = ", ".join(null_params)
 
                 logger.error(f"Didn't receive params: {null_params_string}.")
-                return  PlainTextResponse("Unprocessable Entity", status_code=422)
+                return PlainTextResponse("Unprocessable Entity", status_code=422)
 
             try:
                 selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
@@ -148,8 +149,13 @@ async def build_selection(request: Request):
                     selection = selection_start + selection
                     logger.info("Created link successfully")
                 except (NoSuchElementException, TimeoutException, WebDriverException) as e:
-                    logger.error(f"Failed to create selection link due to this error: {e}", exc_info=True)
+                    logger.error(f"Failed to create selection link due to this Selenium error: {e}", exc_info=True)
                     selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+                except (ReadTimeout, Timeout, RequestException) as e:
+                    logger.error(f"Failed to create selection link due to this Requests error: {e}", exc_info=True)
+                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+                except Exception as e:
+                    logger.error(f"Failed to create selection link due to this unknown exception: {e}", exc_info=True)
 
                 return {"chat_id": chat_id, "selection": selection}
             # we do catch KeyException here as we get it when we try to process an error message as an API response
