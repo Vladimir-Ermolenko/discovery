@@ -164,6 +164,7 @@ async def build_selection(request: Request):
                 return PlainTextResponse("Tourvisor internal error", status_code=500)
     except Exception as e:
         logger.error(f"Exception occured: {e}")
+        return PlainTextResponse("Tourvisor internal error", status_code=500)
 
 @app.post("/get_params")
 async def get_params(request: Request):
