@@ -81,7 +81,15 @@ async def build_selection(request: Request):
     text = request.get("text")
 
     chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
-    cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+    try:
+        cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+    except Exception as e:
+        logger.error(f"Failed to send request: {e}")
+        try:
+            cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+        except Exception as e:
+            logger.error(f"Failed to send request second time: {e}")
+            cgpt_response_data = "error"
 
     if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
         return PlainTextResponse("GPT internal error", status_code=500)
