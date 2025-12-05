@@ -194,7 +194,14 @@ class TourvisorManager:
         tries = 5
         while tries > 0:
             try:
-                request_response = requests.get(self.search_url, params_request, timeout=10).text
+                request_response = requests.get(self.search_url, params_request, timeout=10)
+
+                if request_response.status_code == 204:
+                    return None, None
+
+                request_response.raise_for_status()  # raises for 4xx/5xx
+                request_response = request_response.text
+
                 request_id = json.loads(request_response)["result"]["requestid"]
 
                 params_result = {
