@@ -13,6 +13,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException, TimeoutException, WebDriverException
 
+from utils.date_helper import fix_date_string_ddmmyyyy
 
 class TourvisorManager:
     def __init__(self, search_url, result_url, login, password, web_search_url, web_login, web_password, dict_rel_path):
@@ -78,11 +79,17 @@ class TourvisorManager:
             params_processed["api_params"]["subregions"] = int(subregion_value)
             params_processed["web_params"]["subregions"] = int(subregion_value)
 
-        params_processed["api_params"]["date_from"] = params.get("date_from")
-        params_processed["web_params"]["date_from"] = params.get("date_from")
+        try:
+            date_from = fix_date_string_ddmmyyyy(params.get("date_from"))
+            date_to = fix_date_string_ddmmyyyy(params.get("date_to"))
+        except ValueError:
+            date_from = None
+            date_to = None
+        params_processed["api_params"]["date_from"] = date_from
+        params_processed["web_params"]["date_from"] = date_from
 
-        params_processed["api_params"]["date_to"] = params.get("date_to")
-        params_processed["web_params"]["date_to"] = params.get("date_to")
+        params_processed["api_params"]["date_to"] = date_to
+        params_processed["web_params"]["date_to"] = date_to
 
         params_processed["api_params"]["nights_from"] = params.get("nights_from")
         params_processed["web_params"]["nights_from"] = params.get("nights_from")
@@ -592,7 +599,11 @@ if __name__ == "__main__":
         result_url=config.get("TOURVISOR_RESULT_URL"),
         login=config.get("TOURVISOR_LOGIN"),
         password=config.get("TOURVISOR_PASSWORD"),
+        web_search_url=config.get("TOURVISOR_WEB_SEARCH_URL"),
+        web_login=config.get("TOURVISOR_WEB_LOGIN"),
+        web_password=config.get("TOURVISOR_WEB_PASSWORD"),
         dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
     )
-    results = tourvisor_manager.search_tours("Москва", "Вьетнам", "09.02.2025", "12.02.2025", "8", "8", "2", "2", "0")
+    results = tourvisor_manager.search_tours({'departure': 1, 'country': 2, 'regions': 0, 'subregions': 0, 'date_from': '27.12.2025', 'date_to': '27.12.2025', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': 0, 'child_age_1': 0, 'child_age_2': 0, 'child_age_3': 0, 'stars': 0, 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
+    # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'Таиланд', 'regions': 0, 'subregions': 0, 'date_from': '10.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': 0, 'child_age_1': 0, 'child_age_2': 0, 'child_age_3': 0, 'stars': 0, 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}, ['DEEVANA PLAZA KRABI (EX. MERCURE KRABI DEEVANA)', 'BAAN KRATING PHUKET RESORT', 'DEEVANA PLAZA PHUKET (EX. MERCURE PHUKET DEEVANA)', 'PHUNAWA RESORT (EX. KARON SOVEREIGN ALL SUITE RESORT)'])
     print(results)
