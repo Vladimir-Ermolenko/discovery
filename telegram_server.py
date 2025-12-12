@@ -173,56 +173,62 @@ async def get_params(request: Request):
     chat_id = request.get("chat_id")
     text = request.get("text")
 
-    chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
-    cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+    try:
+        chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
+        cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
 
-    if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
-        logger.error(f"Got no response / timeout / other error from GPT: {cgpt_response_data}")
-        return PlainTextResponse("GPT internal error", status_code=500)
-    else:
-        text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
-        chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
-        try:
-            params = json.loads(text)
-        except ValueError:
-            logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}")
+        if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
+            logger.error(f"Got no response / timeout / other error from GPT: {cgpt_response_data}")
             return PlainTextResponse("GPT internal error", status_code=500)
+        else:
+            text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
+            chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
+            try:
+                params = json.loads(text)
+            except ValueError:
+                logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}")
+                return PlainTextResponse("GPT internal error", status_code=500)
 
-        logger.info(f"Params found: {params}")
-        params_processed = tourvisor_manager.get_request_params(params).get("web_params")
+            logger.info(f"Params found: {params}")
+            params_processed = tourvisor_manager.get_request_params(params).get("web_params")
 
-        null_params_logging = set()
-        params_in_russian = tourvisor_manager.params_in_russian_dict
-        for param_name, param_value in params_processed.items():
-            if param_value == "NULL" or param_value is None:
-                params_processed[param_name] = None
+            null_params_logging = set()
+            params_in_russian = tourvisor_manager.params_in_russian_dict
+            for param_name, param_value in params_processed.items():
+                if param_value == "NULL" or param_value is None:
+                    params_processed[param_name] = None
 
-                param_in_russian = params_in_russian.get(param_name)
-                null_params_logging.add(param_in_russian)
+                    param_in_russian = params_in_russian.get(param_name)
+                    null_params_logging.add(param_in_russian)
 
-        if null_params_logging:
-            null_params_string = ", ".join(null_params_logging)
-            logger.info(f"Didn't receive params: {null_params_string}.")
+            if null_params_logging:
+                null_params_string = ", ".join(null_params_logging)
+                logger.info(f"Didn't receive params: {null_params_string}.")
 
-    allowed_keys = {
-        "departure",
-        "country",
-        "regions",
-        "subregions",
-        "date_from",
-        "date_to",
-        "nights_from",
-        "nights_to",
-        "adults",
-        "child",
-        "child_age_1",
-        "child_age_2",
-        "child_age_3",
-    }
+        allowed_keys = {
+            "departure",
+            "country",
+            "regions",
+            "subregions",
+            "date_from",
+            "date_to",
+            "nights_from",
+            "nights_to",
+            "adults",
+            "child",
+            "child_age_1",
+            "child_age_2",
+            "child_age_3",
+        }
 
-    filtered_parms = {key: value for key, value in params_processed.items() if key in allowed_keys}
+        filtered_parms = {key: value for key, value in params_processed.items() if key in allowed_keys}
 
-    return filtered_parms
+        return filtered_parms
+    # added for finding error cause
+    except Exception as e:
+        logger.error(f"Exception occured: {e}")
+        return PlainTextResponse("Tourvisor internal error", status_code=500)
+
 
 @tg_manager.dp.message_handler(commands=["start", "help"])
 async def send_instruction(message_data: Message):
