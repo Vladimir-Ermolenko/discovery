@@ -82,14 +82,13 @@ async def build_selection(request: Request):
         chat_id = request.get("chat_id")
         text = request.get("text")
 
-        chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
-        cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+        messages = chatgpt_manager.build_messages([{"role": "user", "text": text}])
+        cgpt_response_data = await chatgpt_manager.send_request(session=session_manager.session, messages=messages)
 
         if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
             return PlainTextResponse("GPT internal error", status_code=500)
         else:
             text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
-            chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
             try:
                 params = json.loads(text)
             except ValueError:
@@ -174,15 +173,14 @@ async def get_params(request: Request):
     text = request.get("text")
 
     try:
-        chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
-        cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+        messages = chatgpt_manager.build_messages([{"role": "user", "text": text}])
+        cgpt_response_data = await chatgpt_manager.send_request(session=session_manager.session, messages=messages)
 
         if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
             logger.error(f"Got no response / timeout / other error from GPT: {cgpt_response_data}")
             return PlainTextResponse("GPT internal error", status_code=500)
         else:
             text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
-            chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
             try:
                 params = json.loads(text)
             except ValueError:
@@ -244,15 +242,14 @@ async def send_selection(message_data: Message):
     update_id, chat_id, text = tg_manager.process_message_data(message_data)
     tg_manager.update_id = None     # why do we need it?
 
-    chatgpt_manager.update_message_history("incoming", text=text, chat_id=chat_id)
-    cgpt_response_data = await chatgpt_manager.send_request(chat_id=chat_id, session=session_manager.session)
+    messages = chatgpt_manager.build_messages([{"role": "user", "text": text}])
+    cgpt_response_data = await chatgpt_manager.send_request(session=session_manager.session, messages=messages)
 
     if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
         await tg_manager.bot.send_message(chat_id=chat_id,
                                           text=config.get("REPLY_UNKNOWN_ERROR"))
     else:
         text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
-        chatgpt_manager.update_message_history("outgoing", text=text, chat_id=chat_id)
         try:
             params = json.loads(text)
         except ValueError:

@@ -20,4 +20,4 @@ class TelegramManager:
         chat_id = message_data.chat.id
         text = message_data.text
 
-        return  update_id, chat_id, text
+        return update_id, chat_id, text
