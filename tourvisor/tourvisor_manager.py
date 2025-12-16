@@ -293,9 +293,9 @@ class TourvisorManager:
             hotel_list.append(hotel["hotelname"])
 
         if hotels_found == 1:
-            selection_message += f"К сожалению, по вашему запросу удалось найти только этот {hotels_found} отель."
+            selection_message += f"\nК сожалению, по вашему запросу удалось найти только этот {hotels_found} отель."
         elif hotels_found == 2 or hotels_found == 3:
-            selection_message += f"К сожалению, по вашему запросу удалось найти только эти {hotels_found} отеля."
+            selection_message += f"\nК сожалению, по вашему запросу удалось найти только эти {hotels_found} отеля."
 
         return selection_message, hotel_list
 
