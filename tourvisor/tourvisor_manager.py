@@ -441,6 +441,7 @@ class TourvisorManager:
                 f"//div[@class='TVSelectChildAgeValue' and text()='{child_age}']/.."
             )))
             age_button.click()
+            time.sleep(0.5)
         submit_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVTouristsSelectTooltipSubmit")))
         submit_button.click()
 
@@ -591,19 +592,20 @@ class TourvisorManager:
                                      "%d.%m.%Y")
         return new_date
 
-if __name__ == "__main__":
-    from utils.config_reader import ConfigReader
-    config = ConfigReader(config_rel_path="resources/config.yaml").get_config()
-    tourvisor_manager = TourvisorManager(
-        search_url=config.get("TOURVISOR_SEARCH_URL"),
-        result_url=config.get("TOURVISOR_RESULT_URL"),
-        login=config.get("TOURVISOR_LOGIN"),
-        password=config.get("TOURVISOR_PASSWORD"),
-        web_search_url=config.get("TOURVISOR_WEB_SEARCH_URL"),
-        web_login=config.get("TOURVISOR_WEB_LOGIN"),
-        web_password=config.get("TOURVISOR_WEB_PASSWORD"),
-        dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
-    )
-    results = tourvisor_manager.search_tours({'departure': 1, 'country': 2, 'regions': 0, 'subregions': 0, 'date_from': '27.12.2025', 'date_to': '27.12.2025', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': 0, 'child_age_1': 0, 'child_age_2': 0, 'child_age_3': 0, 'stars': 0, 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
-    # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'Таиланд', 'regions': 0, 'subregions': 0, 'date_from': '10.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': 0, 'child_age_1': 0, 'child_age_2': 0, 'child_age_3': 0, 'stars': 0, 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}, ['DEEVANA PLAZA KRABI (EX. MERCURE KRABI DEEVANA)', 'BAAN KRATING PHUKET RESORT', 'DEEVANA PLAZA PHUKET (EX. MERCURE PHUKET DEEVANA)', 'PHUNAWA RESORT (EX. KARON SOVEREIGN ALL SUITE RESORT)'])
-    print(results)
+# if __name__ == "__main__":
+#     from utils.config_reader import ConfigReader
+#     config = ConfigReader(config_rel_path="resources/config.yaml").get_config()
+#     tourvisor_manager = TourvisorManager(
+#         search_url=config.get("TOURVISOR_SEARCH_URL"),
+#         result_url=config.get("TOURVISOR_RESULT_URL"),
+#         login=config.get("TOURVISOR_LOGIN"),
+#         password=config.get("TOURVISOR_PASSWORD"),
+#         web_search_url=config.get("TOURVISOR_WEB_SEARCH_URL"),
+#         web_login=config.get("TOURVISOR_WEB_LOGIN"),
+#         web_password=config.get("TOURVISOR_WEB_PASSWORD"),
+#         dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
+#     )
+    # results = tourvisor_manager.search_tours({'departure': 1, 'country': 9, 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '3', 'child_age_1': '2', 'child_age_2': '16', 'child_age_3': '14', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'cheapest': '1'})
+    # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'ОАЭ', 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '2', 'child_age_1': '2', 'child_age_2': '14', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'cheapest': '1'}, ['ONE & ONLY THE PALM', 'NIKKI BEACH RESORT & SPA', 'RAFFLES THE PALM DUBAI (EX. EMERALD PALACE KEMPINSKI DUBAI)', 'TAJ EXOTICA RESORT & SPA THE PALM'])
+    # print(link)
+
