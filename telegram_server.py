@@ -29,7 +29,6 @@ chatgpt_manager = ChatGPTManager(
     url = config.get("CHATGPT_URL"),
     org_key=config.get("ORG_KEY_CHATGPT"),
     api_key=config.get("API_KEY_CHATGPT"),
-    personality=config.get("PERSONALITY"),
     instructions=config.get("INSTRUCTIONS").replace("DATE_PLACEHOLDER", f"{datetime.now().date()}")
 )
 tourvisor_manager = TourvisorManager(

@@ -3,7 +3,7 @@ import aiohttp
 import json
 
 class ChatGPTManager:
-    def __init__(self, url, org_key, api_key, personality, instructions):
+    def __init__(self, url, org_key, api_key, instructions):
         self.url = url
         self.headers = {
             "Authorization": f"Bearer {api_key}",
@@ -14,7 +14,6 @@ class ChatGPTManager:
         self.system_message = {
             "role": "developer",
             "content": [
-                {"type": "text", "text": personality},
                 {"type": "text", "text": instructions},
             ],
         }
