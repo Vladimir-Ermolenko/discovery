@@ -145,7 +145,7 @@ async def build_selection(request: Request):
                         selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
 
                     selection = selection_start + selection
-                    logger.info("Created link successfully")
+                    logger.info(f"Created link successfully: {selection_link}")
                 except (NoSuchElementException, TimeoutException, WebDriverException) as e:
                     logger.error(f"Failed to create selection link due to this Selenium error: {e}", exc_info=True)
                     selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
@@ -301,7 +301,7 @@ async def send_selection(message_data: Message):
             try:
                 selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
                 selection += "\n" + selection_link
-                logger.info("Created link successfully")
+                logger.info(f"Created link successfully: {selection_link}")
             except (NoSuchElementException, TimeoutException, WebDriverException) as e:
                 logger.error(f"Failed to create selection link due to this error: {e}", exc_info=True)
                 selection += "\n" + "К сожалению, не удалось сформировать ссылку на подборку. Попробуйте отправить запрос снова."
