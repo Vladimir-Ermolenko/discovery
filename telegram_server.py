@@ -79,7 +79,6 @@ async def build_selection(request: Request):
     try:
         request = await request.json()
         logger.info(f"Received API request: {request}")
-        chat_id = request.get("chat_id")
         text = request.get("text")
 
         messages_main = chatgpt_manager.build_messages([{"role": "user", "text": text}], "main")
@@ -165,7 +164,7 @@ async def build_selection(request: Request):
                 except Exception as e:
                     logger.error(f"Failed to create selection link due to this unknown exception: {e}", exc_info=True)
 
-                return {"chat_id": chat_id, "selection": selection}
+                return {"selection": selection}
             # we do catch KeyException here as we get it when we try to process an error message as an API response
             # though here we actually don't really know what happened
             except KeyError:
@@ -235,7 +234,7 @@ async def get_params(request: Request):
         logger.error(f"Exception occured: {e}")
         return PlainTextResponse("Selection service internal error", status_code=500)
 
-@app.post("/services")
+@app.post("/get_services")
 async def get_services(request: Request):
     request = await request.json()
     logger.info(f"Received API request: {request}")
