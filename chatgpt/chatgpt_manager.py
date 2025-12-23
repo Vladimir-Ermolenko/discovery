@@ -3,7 +3,7 @@ import aiohttp
 import json
 
 class ChatGPTManager:
-    def __init__(self, url, org_key, api_key, instructions):
+    def __init__(self, url, org_key, api_key, instructions_main, instructions_services):
         self.url = url
         self.headers = {
             "Authorization": f"Bearer {api_key}",
@@ -11,22 +11,25 @@ class ChatGPTManager:
             "Content-Type": "application/json",
         }
 
-        self.system_message = {
+        self.system_message_main = {
             "role": "developer",
             "content": [
-                {"type": "text", "text": instructions},
+                {"type": "text", "text": instructions_main},
             ],
         }
 
-    def build_messages(self, crm_messages: list[dict]) -> list[dict]:
-        """
-        crm_messages example:
-        [
-            {"role": "user", "text": "..."},
-            {"role": "assistant", "text": "..."}
-        ]
-        """
-        messages = [self.system_message]
+        self.system_message_services = {
+            "role": "developer",
+            "content": [
+                {"type": "text", "text": instructions_services},
+            ],
+        }
+
+    def build_messages(self, crm_messages: list[dict], request_type) -> list[dict]:
+        if request_type == "services":
+            messages = [self.system_message_services]
+        else:
+            messages = [self.system_message_main]
 
         for msg in crm_messages:
             messages.append({

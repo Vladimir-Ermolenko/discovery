@@ -29,7 +29,8 @@ chatgpt_manager = ChatGPTManager(
     url = config.get("CHATGPT_URL"),
     org_key=config.get("ORG_KEY_CHATGPT"),
     api_key=config.get("API_KEY_CHATGPT"),
-    instructions=config.get("INSTRUCTIONS").replace("DATE_PLACEHOLDER", f"{datetime.now().date()}")
+    instructions_main=config.get("INSTRUCTIONS").replace("DATE_PLACEHOLDER", f"{datetime.now().date()}"),
+    instructions_services=config.get("INSTRUCTIONS_SERVICES"),
 )
 tourvisor_manager = TourvisorManager(
     search_url=config.get("TOURVISOR_SEARCH_URL"),
@@ -81,20 +82,29 @@ async def build_selection(request: Request):
         chat_id = request.get("chat_id")
         text = request.get("text")
 
-        messages = chatgpt_manager.build_messages([{"role": "user", "text": text}])
-        cgpt_response_data = await chatgpt_manager.send_request(session=session_manager.session, messages=messages)
+        messages_main = chatgpt_manager.build_messages([{"role": "user", "text": text}], "main")
+        cgpt_response_data_main = await chatgpt_manager.send_request(session=session_manager.session,
+                                                                     messages=messages_main)
+        messages_services = chatgpt_manager.build_messages([{"role": "user", "text": text}], "services")
+        cgpt_response_data_services = await chatgpt_manager.send_request(session=session_manager.session,
+                                                                     messages=messages_services)
 
-        if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
+        if (
+                cgpt_response_data_main in ("no response", "timeout", "error")
+                or "error" in cgpt_response_data_main.keys()
+                or cgpt_response_data_services in ("no response", "timeout", "error")
+                or "error" in cgpt_response_data_services.keys()
+        ):
             return PlainTextResponse("GPT internal error", status_code=500)
         else:
-            text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
+            text_main = chatgpt_manager.preprocess_for_sending(cgpt_response_data_main)
             try:
-                params = json.loads(text)
+                params = json.loads(text_main)
             except ValueError:
                 logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}. Trying to fix.")
                 try:
-                    text = text.replace("NULL", "\"NULL\"")
-                    params = json.loads(text)
+                    text_main = text_main.replace("NULL", "\"NULL\"")
+                    params = json.loads(text_main)
                 except ValueError:
                     return PlainTextResponse("GPT internal error", status_code=500)
 
@@ -168,11 +178,10 @@ async def build_selection(request: Request):
 async def get_params(request: Request):
     request = await request.json()
     logger.info(f"Received API request: {request}")
-    chat_id = request.get("chat_id")
     text = request.get("text")
 
     try:
-        messages = chatgpt_manager.build_messages([{"role": "user", "text": text}])
+        messages = chatgpt_manager.build_messages([{"role": "user", "text": text}], request_type="main")
         cgpt_response_data = await chatgpt_manager.send_request(session=session_manager.session, messages=messages)
 
         if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
@@ -224,8 +233,36 @@ async def get_params(request: Request):
     # added for finding error cause
     except Exception as e:
         logger.error(f"Exception occured: {e}")
-        return PlainTextResponse("Tourvisor internal error", status_code=500)
+        return PlainTextResponse("Selection service internal error", status_code=500)
 
+@app.post("/services")
+async def get_services(request: Request):
+    request = await request.json()
+    logger.info(f"Received API request: {request}")
+    text = request.get("text")
+
+    try:
+        messages = chatgpt_manager.build_messages([{"role": "user", "text": text}], request_type="services")
+        cgpt_response_data = await chatgpt_manager.send_request(session=session_manager.session, messages=messages)
+
+        if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
+            logger.error(f"Got no response / timeout / other error from GPT: {cgpt_response_data}")
+            return PlainTextResponse("GPT internal error", status_code=500)
+        else:
+            text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
+            try:
+                params = json.loads(text)
+            except ValueError:
+                logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}")
+                return PlainTextResponse("GPT internal error", status_code=500)
+
+            logger.info(f"Services found: {params}")
+
+        return params
+    # added for finding error cause
+    except Exception as e:
+        logger.error(f"Exception occured: {e}")
+        return PlainTextResponse("Selection service internal error", status_code=500)
 
 @tg_manager.dp.message_handler(commands=["start", "help"])
 async def send_instruction(message_data: Message):
@@ -241,7 +278,7 @@ async def send_selection(message_data: Message):
     update_id, chat_id, text = tg_manager.process_message_data(message_data)
     tg_manager.update_id = None     # why do we need it?
 
-    messages = chatgpt_manager.build_messages([{"role": "user", "text": text}])
+    messages = chatgpt_manager.build_messages([{"role": "user", "text": text}], request_type="main")
     cgpt_response_data = await chatgpt_manager.send_request(session=session_manager.session, messages=messages)
 
     if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
