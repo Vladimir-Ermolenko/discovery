@@ -41,9 +41,6 @@ class TourvisorManager:
         self.web_password = web_password
         self.driver = None
 
-        self.actual_max_budget = 0
-        self.cheapest = 0
-
     def get_request_params(self, params: dict[str, Any], services: dict[str, str]=None):
         params_processed = {
             "api_params": {},
@@ -134,15 +131,8 @@ class TourvisorManager:
             max_budget_value = int(params.get("max_budget"))
         except ValueError:
             max_budget_value = 0
-        self.actual_max_budget = max_budget_value
-        params_processed["api_params"]["max_budget"] = round(self.actual_max_budget * 1.15)
-        params_processed["web_params"]["max_budget"] = round(self.actual_max_budget * 1.15)
-
-        try:
-            cheapest_value = int(params.get("cheapest"))
-        except ValueError:
-            cheapest_value = 0
-        self.cheapest = cheapest_value
+        params_processed["api_params"]["max_budget"] = max_budget_value
+        params_processed["web_params"]["max_budget"] = max_budget_value
 
         if services:
             services_list_api = []
@@ -153,9 +143,16 @@ class TourvisorManager:
             params_processed["api_params"]["services"] = ",".join(services_list_api)
             params_processed["web_params"]["services"] = services_list_web
 
+        try:
+            cheapest = int(params.get("cheapest"))
+        except ValueError:
+            cheapest = 0
+        params_processed["api_params"]["cheapest"] = cheapest
+        params_processed["web_params"]["cheapest"] = cheapest
+
         return params_processed
 
-    def search_tours(self, params: dict[str, str]):
+    def search_tours(self, params: dict[str, Any]):
         date_from = params.get("date_from")
         date_to = params.get("date_to")
 
@@ -184,7 +181,7 @@ class TourvisorManager:
             params_request["pricefrom"] = min_budget
         max_budget = params.get("max_budget")
         if int(max_budget) > 0:
-            params_request["priceto"] = max_budget
+            params_request["priceto"] = round(max_budget * 1.15)
         child = params.get("child")
         if int(child) > 0:
             params_request["child"] = child
@@ -206,6 +203,7 @@ class TourvisorManager:
         services = params.get("services")
         if services:
             params_request["services"] = services
+        cheapest = params.get("cheapest")
 
         tries = 5
         while tries > 0:
@@ -243,7 +241,7 @@ class TourvisorManager:
                 params_result["onpage"] = hotels_found
                 search_result = json.loads(requests.get(self.result_url, params_result, timeout=10).text)
 
-                selection, hotel_list = self.create_selection(search_result, hotels_found)
+                selection, hotel_list = self.create_selection(search_result, hotels_found, max_budget, cheapest)
 
                 return selection, hotel_list
 
@@ -266,23 +264,23 @@ class TourvisorManager:
             self.months_dict = whole_dict["months_dict"]
             self.services_dict = whole_dict["services"]
 
-    def create_selection(self, search_result, hotels_found):
+    @staticmethod
+    def create_selection(search_result, hotels_found, max_budget: int, cheapest: int):
         hotel_list = []
 
-        selection_message = ""
-
-        if self.cheapest:
+        if cheapest:
             tours_list = search_result["data"]["result"]["hotel"]
         else:
             tours_list = search_result["data"]["result"]["hotel"][::-1]
 
+        selection_message = ""
         number = 0
         tours_above_budget = 0
         for hotel in tours_list:
             price = int(hotel["tours"]["tour"][0]["price"])
-            if price >= self.actual_max_budget:
+            if price >= max_budget:
                 tours_above_budget += 1
-                if tours_above_budget > 2 and self.actual_max_budget != 0:
+                if tours_above_budget > 2 and max_budget != 0:
                     continue
 
             if number == 4:
@@ -649,7 +647,6 @@ class TourvisorManager:
 #         web_password=config.get("TOURVISOR_WEB_PASSWORD"),
 #         dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
 #     )
-#     # results = tourvisor_manager.search_tours({'departure': 1, 'country': 9, 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '3', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'cheapest': '1', 'services': '15'})
-#     link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'ОАЭ', 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'services': ['Первая линия', 'Бассейн'], 'cheapest': '1'}, ['RIXOS THE PALM DUBAI HOTEL & SUITES', 'ATLANTIS THE PALM', 'RIXOS BAB AL BAHR', 'RIXOS MARINA ABU DHABI'])
-#     print(link)
-
+#     results = tourvisor_manager.search_tours({'departure': 1, 'country': 2, 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '7', 'nights_to': '15', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': 0, 'max_budget': 0, 'cheapest': 1, 'services': '15'})
+#     # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'ОАЭ', 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'services': ['Первая линия', 'Бассейн'], 'cheapest': '1'}, ['RIXOS THE PALM DUBAI HOTEL & SUITES', 'ATLANTIS THE PALM', 'RIXOS BAB AL BAHR', 'RIXOS MARINA ABU DHABI'])
+#     print(results)
