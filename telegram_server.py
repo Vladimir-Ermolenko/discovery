@@ -94,6 +94,8 @@ async def build_selection(request: Request):
                 or cgpt_response_data_services in ("no response", "timeout", "error")
                 or "error" in cgpt_response_data_services.keys()
         ):
+            logger.error(
+                f"Got no response / timeout / other error from GPT: {cgpt_response_data_main, cgpt_response_data_services}")
             return PlainTextResponse("GPT internal error", status_code=500)
         else:
             text_main = chatgpt_manager.preprocess_for_sending(cgpt_response_data_main)
@@ -102,7 +104,7 @@ async def build_selection(request: Request):
                 params = json.loads(text_main)
                 services = json.loads(text_services)
             except ValueError:
-                logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text_main} and {text_services}. Trying to fix main params JSON.")
+                logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text_main} and {text_services}. Trying to fix.")
                 try:
                     params = json.loads(text_main.replace("NULL", "\"NULL\""))
                     services = json.loads(text_services[text_services.find("{"):text_services.find("}")+1])
@@ -185,35 +187,54 @@ async def get_params(request: Request):
     text = request.get("text")
 
     try:
-        messages = chatgpt_manager.build_messages([{"role": "user", "text": text}], request_type="main")
-        cgpt_response_data = await chatgpt_manager.send_request(session=session_manager.session, messages=messages)
+        messages_main = chatgpt_manager.build_messages([{"role": "user", "text": text}], "main")
+        cgpt_response_data_main = await chatgpt_manager.send_request(session=session_manager.session,
+                                                                     messages=messages_main)
+        messages_services = chatgpt_manager.build_messages([{"role": "user", "text": text}], "services")
+        cgpt_response_data_services = await chatgpt_manager.send_request(session=session_manager.session,
+                                                                         messages=messages_services)
 
-        if cgpt_response_data in ("no response", "timeout", "error") or "error" in cgpt_response_data.keys():
-            logger.error(f"Got no response / timeout / other error from GPT: {cgpt_response_data}")
+        if (
+                cgpt_response_data_main in ("no response", "timeout", "error")
+                or "error" in cgpt_response_data_main.keys()
+                or cgpt_response_data_services in ("no response", "timeout", "error")
+                or "error" in cgpt_response_data_services.keys()
+        ):
+            logger.error(f"Got no response / timeout / other error from GPT: {cgpt_response_data_main, cgpt_response_data_services}")
             return PlainTextResponse("GPT internal error", status_code=500)
         else:
-            text = chatgpt_manager.preprocess_for_sending(cgpt_response_data)
+            text_main = chatgpt_manager.preprocess_for_sending(cgpt_response_data_main)
+            text_services = chatgpt_manager.preprocess_for_sending(cgpt_response_data_services)
             try:
-                params = json.loads(text)
+                params = json.loads(text_main)
+                services = json.loads(text_services)
             except ValueError:
-                logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}")
-                return PlainTextResponse("GPT internal error", status_code=500)
+                logger.error(
+                    f"Didn't receive correct JSON from ChatGPT. Received: {text_main} and {text_services}. Trying to fix.")
+                try:
+                    params = json.loads(text_main.replace("NULL", "\"NULL\""))
+                    services = json.loads(text_services[text_services.find("{"):text_services.find("}") + 1])
+                except ValueError:
+                    logger.error("Couldn't parse params or services JSON from ChatGPT, sending 500.")
+                    return PlainTextResponse("GPT internal error", status_code=500)
 
-            logger.info(f"Params found: {params}")
-            params_processed = tourvisor_manager.get_request_params(params).get("web_params")
+            params_processed = tourvisor_manager.get_request_params(params, services).get("web_params")
 
-            null_params_logging = set()
+            logger.info(f"Params found: {params_processed}")
+
+            null_params = set()
             params_in_russian = tourvisor_manager.params_in_russian_dict
             for param_name, param_value in params_processed.items():
                 if param_value == "NULL" or param_value is None:
                     params_processed[param_name] = None
 
                     param_in_russian = params_in_russian.get(param_name)
-                    null_params_logging.add(param_in_russian)
+                    null_params.add(param_in_russian)
 
-            if null_params_logging:
-                null_params_string = ", ".join(null_params_logging)
-                logger.info(f"Didn't receive params: {null_params_string}.")
+            if null_params:
+                null_params_string = ", ".join(null_params)
+
+                logger.warning(f"Didn't receive params: {null_params_string}.")
 
         allowed_keys = {
             "departure",
@@ -229,6 +250,7 @@ async def get_params(request: Request):
             "child_age_1",
             "child_age_2",
             "child_age_3",
+            "services"
         }
 
         filtered_parms = {key: value for key, value in params_processed.items() if key in allowed_keys}
