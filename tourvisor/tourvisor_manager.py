@@ -200,6 +200,9 @@ class TourvisorManager:
         meal = params.get("meal")
         if meal:
             params_request["meal"] = meal
+        services = params.get("services")
+        if services:
+            params_request["services"] = services
 
         tries = 5
         while tries > 0:
