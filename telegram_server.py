@@ -97,22 +97,26 @@ async def build_selection(request: Request):
             return PlainTextResponse("GPT internal error", status_code=500)
         else:
             text_main = chatgpt_manager.preprocess_for_sending(cgpt_response_data_main)
+            text_services = chatgpt_manager.preprocess_for_sending(cgpt_response_data_services)
             try:
                 params = json.loads(text_main)
+                services = json.loads(text_services)
             except ValueError:
-                logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text}. Trying to fix.")
+                logger.error(f"Didn't receive correct JSON from ChatGPT. Received: {text_main} and {text_services}. Trying to fix main params JSON.")
                 try:
-                    text_main = text_main.replace("NULL", "\"NULL\"")
-                    params = json.loads(text_main)
+                    params = json.loads(text_main.replace("NULL", "\"NULL\""))
+                    services = json.loads(text_services[text_services.find("{"):text_services.find("}")+1])
                 except ValueError:
+                    logger.error("Couldn't parse params or services JSON from ChatGPT, sending 500.")
                     return PlainTextResponse("GPT internal error", status_code=500)
 
-            params_processed = tourvisor_manager.get_request_params(params)
+
+            params_processed = tourvisor_manager.get_request_params(params, services)
             if params_processed["api_params"]["adults"] == "2+" or params_processed["web_params"]["adults"] == "2+":
                 params_processed["api_params"]["adults"] = 2
                 params_processed["web_params"]["adults"] = 2
 
-            logger.info(f"Params found: {params}")
+            logger.info(f"Params found: {params_processed}")
             if (
                     "NULL" in params_processed["api_params"].values()
                     or None in params_processed["api_params"].values()
@@ -139,7 +143,7 @@ async def build_selection(request: Request):
                     params_processed["web_params"]["date_from"] = new_date_from
                     params_processed["web_params"]["date_to"] = new_date_to
                     extended_dates = 1
-                    selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"], extended_dates=extended_dates)
+                    selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
 
                     if selection is None:
                         return PlainTextResponse("No content", status_code=204)
@@ -163,6 +167,7 @@ async def build_selection(request: Request):
                     selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
                 except Exception as e:
                     logger.error(f"Failed to create selection link due to this unknown exception: {e}", exc_info=True)
+                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
 
                 return {"selection": selection}
             # we do catch KeyException here as we get it when we try to process an error message as an API response
@@ -318,6 +323,7 @@ async def send_selection(message_data: Message):
 
         try:
             selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+            extended_dates = 0
             if selection is None:
                 new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
                 new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
@@ -325,7 +331,8 @@ async def send_selection(message_data: Message):
                 params_processed["api_params"]["date_to"] = new_date_to
                 params_processed["web_params"]["date_from"] = new_date_from
                 params_processed["web_params"]["date_to"] = new_date_to
-                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"], extended_dates=1)
+                extended_dates = 1
+                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
 
                 if selection is None:
                     await tg_manager.bot.send_message(chat_id=chat_id,
@@ -336,11 +343,15 @@ async def send_selection(message_data: Message):
             logger.info("Trying to create link")
             try:
                 selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
-                selection += "\n" + selection_link
+                if extended_dates:
+                    selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
+                else:
+                    selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
+                selection = selection_start + selection
                 logger.info(f"Created link successfully: {selection_link}")
             except (NoSuchElementException, TimeoutException, WebDriverException) as e:
                 logger.error(f"Failed to create selection link due to this error: {e}", exc_info=True)
-                selection += "\n" + "К сожалению, не удалось сформировать ссылку на подборку. Попробуйте отправить запрос снова."
+                selection += "К сожалению, не удалось сформировать ссылку на подборку. Попробуйте отправить запрос снова." + "\n" + selection
 
             await tg_manager.bot.send_message(chat_id=chat_id,
                                               text=selection)

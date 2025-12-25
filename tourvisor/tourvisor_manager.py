@@ -2,6 +2,7 @@ import random
 import time
 import requests
 import json
+from typing import Any
 from pathlib import Path
 from datetime import datetime, timedelta
 from collections import defaultdict
@@ -27,6 +28,7 @@ class TourvisorManager:
         self.meal_web_dict = {}
         self.params_in_russian_dict = {}
         self.months_dict = {}
+        self.services_dict = {}
         self.populate_dicts()
 
         self.search_url = search_url
@@ -42,7 +44,7 @@ class TourvisorManager:
         self.actual_max_budget = 0
         self.cheapest = 0
 
-    def get_request_params(self, params: dict[str: any]):
+    def get_request_params(self, params: dict[str, Any], services: dict[str, str]=None):
         params_processed = {
             "api_params": {},
             "web_params": {}
@@ -142,16 +144,17 @@ class TourvisorManager:
             cheapest_value = 0
         self.cheapest = cheapest_value
 
+        if services:
+            services_list = []
+            for service in services.keys():
+                services_list.append(self.services_dict.get(service.lower()))
+            params_processed["api_params"]["services"] = ",".join(services_list)
+
         return params_processed
 
-    def search_tours(self, params: dict[str: str], extended_dates=0):
+    def search_tours(self, params: dict[str, str]):
         date_from = params.get("date_from")
         date_to = params.get("date_to")
-        today = datetime.today().date()
-        if datetime.strptime(date_from, "%d.%m.%Y").date() < today:
-            date_from = datetime.strftime(today, "%d.%m.%Y")
-        if datetime.strptime(date_to, "%d.%m.%Y").date() < today:
-            date_to = datetime.strftime(today, "%d.%m.%Y")
 
         params_request = {
             "authlogin": self.login,
@@ -234,7 +237,7 @@ class TourvisorManager:
                 params_result["onpage"] = hotels_found
                 search_result = json.loads(requests.get(self.result_url, params_result, timeout=10).text)
 
-                selection, hotel_list = self.create_selection(search_result, hotels_found, extended_dates)
+                selection, hotel_list = self.create_selection(search_result, hotels_found)
 
                 return selection, hotel_list
 
@@ -255,8 +258,9 @@ class TourvisorManager:
             self.meal_dict = whole_dict["meals"]
             self.meal_web_dict = whole_dict["meals_web"]
             self.months_dict = whole_dict["months_dict"]
+            self.services_dict = whole_dict["services"]
 
-    def create_selection(self, search_result, hotels_found, extended_dates):
+    def create_selection(self, search_result, hotels_found):
         hotel_list = []
 
         selection_message = ""
