@@ -145,10 +145,13 @@ class TourvisorManager:
         self.cheapest = cheapest_value
 
         if services:
-            services_list = []
+            services_list_api = []
+            services_list_web = []
             for service in services.keys():
-                services_list.append(self.services_dict.get(service.lower()))
-            params_processed["api_params"]["services"] = ",".join(services_list)
+                services_list_api.append(self.services_dict.get(service.lower()))
+                services_list_web.append(service.capitalize())
+            params_processed["api_params"]["services"] = ",".join(services_list_api)
+            params_processed["web_params"]["services"] = services_list_web
 
         return params_processed
 
@@ -339,6 +342,7 @@ class TourvisorManager:
         regions = params.get("regions")
         min_budget = params.get("min_budget")
         max_budget = params.get("max_budget")
+        services = params.get("services")
 
         wait = WebDriverWait(self.driver, 15)
         self.driver.set_page_load_timeout(30)
@@ -474,6 +478,39 @@ class TourvisorManager:
             if radio.text.split(',')[0] == rating:
                 radio.click()
                 break
+
+        if services:
+            service_categories = ["Пляж и расположение", "В отеле", "В номере", "Детям"]
+            services_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVAdvancedFilters")))
+            services_button.click()
+            for service_category in service_categories:
+                section_title = wait.until(
+                    EC.presence_of_element_located((
+                        By.XPATH,
+                        f"//t-span[contains(@class,'TVAdvancedFiltersListSectionTitle') and normalize-space()='{service_category}']"
+                    ))
+                )
+                section_title.click()
+                time.sleep(0.3)
+
+            for service in services:
+                service_button = wait.until(
+                    EC.element_to_be_clickable((
+                        By.XPATH,
+                        f"//div[contains(@class,'TVCheckBox') and normalize-space()='{service}']"
+                    ))
+                )
+                service_button.click()
+                time.sleep(0.3)
+
+            select_button = wait.until(
+                EC.element_to_be_clickable((
+                    By.XPATH,
+                    "//div[contains(@class,'TVAdvancedFiltersSelectModalSelectButton')]"
+                    "//div[contains(@class,'TVButtonControl') and normalize-space()='Выбрать']"
+                ))
+            )
+            select_button.click()
 
         if regions != 0:
             checkboxes = self.driver.find_elements(By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M")
@@ -612,7 +649,7 @@ class TourvisorManager:
 #         web_password=config.get("TOURVISOR_WEB_PASSWORD"),
 #         dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
 #     )
-    # results = tourvisor_manager.search_tours({'departure': 1, 'country': 9, 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '3', 'child_age_1': '2', 'child_age_2': '16', 'child_age_3': '14', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'cheapest': '1'})
-    # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'ОАЭ', 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '2', 'child_age_1': '2', 'child_age_2': '14', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'cheapest': '1'}, ['ONE & ONLY THE PALM', 'NIKKI BEACH RESORT & SPA', 'RAFFLES THE PALM DUBAI (EX. EMERALD PALACE KEMPINSKI DUBAI)', 'TAJ EXOTICA RESORT & SPA THE PALM'])
-    # print(link)
+#     # results = tourvisor_manager.search_tours({'departure': 1, 'country': 9, 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '3', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'cheapest': '1', 'services': '15'})
+#     link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'ОАЭ', 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'services': ['Первая линия', 'Бассейн'], 'cheapest': '1'}, ['RIXOS THE PALM DUBAI HOTEL & SUITES', 'ATLANTIS THE PALM', 'RIXOS BAB AL BAHR', 'RIXOS MARINA ABU DHABI'])
+#     print(link)
 
