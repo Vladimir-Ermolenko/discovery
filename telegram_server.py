@@ -148,6 +148,7 @@ async def build_selection(request: Request):
                     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
 
                     if selection is None:
+                        logger.warning(f"Couldn't find selection for {params_processed['web_params']}. Returning 204.")
                         return PlainTextResponse("No content", status_code=204)
                 logger.info(f"Selection: {selection}")
 
@@ -174,10 +175,11 @@ async def build_selection(request: Request):
                 return {"selection": selection}
             # we do catch KeyException here as we get it when we try to process an error message as an API response
             # though here we actually don't really know what happened
-            except KeyError:
+            except KeyError as e:
+                logger.error(f"Got an unexpected response from Tourvisor, finished with KeyError: {e}. Returning 500.", exc_info=True)
                 return PlainTextResponse("Tourvisor internal error", status_code=500)
     except Exception as e:
-        logger.error(f"Exception occured: {e}")
+        logger.error(f"Unexpected exception occured: {e}")
         return PlainTextResponse("Tourvisor internal error", status_code=500)
 
 @app.post("/get_params")
