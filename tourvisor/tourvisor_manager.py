@@ -630,9 +630,12 @@ class TourvisorManager:
 
     @staticmethod
     def subtract_days(date: str, number_of_days: int):
-        new_date = datetime.strftime(datetime.strptime(date, "%d.%m.%Y").date() - timedelta(days=number_of_days),
-                                     "%d.%m.%Y")
-        return new_date
+        new_date = datetime.strptime(date, "%d.%m.%Y").date() - timedelta(days=number_of_days)
+
+        if new_date < datetime.today().date():
+            new_date = datetime.today().date()
+
+        return datetime.strftime(new_date, "%d.%m.%Y")
 
 # if __name__ == "__main__":
 #     from utils.config_reader import ConfigReader
@@ -647,6 +650,20 @@ class TourvisorManager:
 #         web_password=config.get("TOURVISOR_WEB_PASSWORD"),
 #         dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
 #     )
-#     results = tourvisor_manager.search_tours({'departure': 1, 'country': 2, 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '7', 'nights_to': '15', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': 0, 'max_budget': 0, 'cheapest': 1, 'services': '15'})
+#
+#     params_processed = {"api_params": {'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}}
+#     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+#     if selection is None:
+#         new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
+#         new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+#         params_processed["api_params"]["date_from"] = new_date_from
+#         params_processed["api_params"]["date_to"] = new_date_to
+#         selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+#
+#         if selection is None:
+#             print(f"Couldn't find selection for {params_processed}. Returning 204.")
+#
+#     # results = tourvisor_manager.search_tours({'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
+#     # results = tourvisor_manager.search_tours({'departure': '1', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'services': '15', 'cheapest': 1})
 #     # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'ОАЭ', 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'services': ['Первая линия', 'Бассейн'], 'cheapest': '1'}, ['RIXOS THE PALM DUBAI HOTEL & SUITES', 'ATLANTIS THE PALM', 'RIXOS BAB AL BAHR', 'RIXOS MARINA ABU DHABI'])
-#     print(results)
+#     print(selection, hotel_list)

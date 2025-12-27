@@ -147,7 +147,7 @@ async def build_selection(request: Request):
                     extended_dates = 1
                     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
 
-                    if selection == (None, None):
+                    if selection is None:
                         logger.warning(f"Couldn't find selection for {params_processed['web_params']}. Returning 204.")
                         return PlainTextResponse("No content", status_code=204)
                 logger.info(f"Selection: {selection}")
