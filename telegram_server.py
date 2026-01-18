@@ -5,7 +5,7 @@ from datetime import datetime
 from requests.exceptions import ReadTimeout, Timeout, RequestException
 from fastapi import FastAPI
 from fastapi.requests import Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, JSONResponse
 from aiogram.types import Update
 from selenium.common.exceptions import NoSuchElementException, TimeoutException, WebDriverException
 
@@ -127,6 +127,15 @@ async def build_selection(request: Request):
                 params_in_russian = tourvisor_manager.params_in_russian_dict
                 for param_name, param_value in params_processed["api_params"].items():
                     if param_value == "NULL" or param_value is None:
+                        # might need to add check for None only as only it is the case when no departure in dict
+                        if param_name == "departure":
+                            return JSONResponse(
+                                status_code=200,
+                                content={
+                                    "selection": None,
+                                    "reason": "NO_TOURS_FROM_DEPARTURE"
+                                }
+                            )
                         param_in_russian = params_in_russian.get(param_name)
                         null_params.add(param_in_russian)
                 null_params_string = ", ".join(null_params)
@@ -148,8 +157,14 @@ async def build_selection(request: Request):
                     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
 
                     if selection is None:
-                        logger.warning(f"Couldn't find selection for {params_processed['web_params']}. Returning 204.")
-                        return PlainTextResponse("No content", status_code=204)
+                        logger.warning(f"Couldn't find selection for {params_processed['web_params']}. Returning 200 and reason.")
+                        return JSONResponse(
+                            status_code=200,
+                            content={
+                                "selection": None,
+                                "reason": "NO_TOURS_FOUND"
+                            }
+                        )
                 logger.info(f"Selection: {selection}")
 
                 logger.info("Trying to create link")
@@ -172,7 +187,12 @@ async def build_selection(request: Request):
                     logger.error(f"Failed to create selection link due to this unknown exception: {e}", exc_info=True)
                     selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
 
-                return {"selection": selection}
+                return JSONResponse(
+                    status_code=200,
+                    content={
+                        "selection": selection
+                    }
+                )
             # we do catch KeyException here as we get it when we try to process an error message as an API response
             # though here we actually don't really know what happened
             except KeyError as e:
@@ -257,10 +277,13 @@ async def get_params(request: Request):
 
         filtered_parms = {key: value for key, value in params_processed.items() if key in allowed_keys}
 
-        return filtered_parms
+        return JSONResponse(
+            status_code=200,
+            content=filtered_parms
+        )
     # added for finding error cause
     except Exception as e:
-        logger.error(f"Exception occured: {e}")
+        logger.error(f"Exception occurred: {e}")
         return PlainTextResponse("Selection service internal error", status_code=500)
 
 @app.post("/get_services")
@@ -286,7 +309,10 @@ async def get_services(request: Request):
 
             logger.info(f"Services found: {params}")
 
-        return params
+        return JSONResponse(
+            status_code=200,
+            content=params
+        )
     # added for finding error cause
     except Exception as e:
         logger.error(f"Exception occured: {e}")
