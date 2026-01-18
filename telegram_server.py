@@ -129,6 +129,7 @@ async def build_selection(request: Request):
                     if param_value == "NULL" or param_value is None:
                         # might need to add check for None only as only it is the case when no departure in dict
                         if param_name == "departure":
+                            logger.warning(f"No tours for given departure. Returning 200 with empty content and reason.")
                             return JSONResponse(
                                 status_code=200,
                                 content={
@@ -157,7 +158,7 @@ async def build_selection(request: Request):
                     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
 
                     if selection is None:
-                        logger.warning(f"Couldn't find selection for {params_processed['web_params']}. Returning 200 and reason.")
+                        logger.warning(f"Couldn't find selection for {params_processed['web_params']}. Returning 200 with empty body and reason.")
                         return JSONResponse(
                             status_code=200,
                             content={
