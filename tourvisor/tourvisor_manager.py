@@ -577,7 +577,7 @@ class TourvisorManager:
                 continue
 
         selection_button = wait.until(
-            EC.presence_of_element_located((By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")))
+            EC.element_to_be_clickable((By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")))
         selection_button.click()
 
         share_button = wait.until(
