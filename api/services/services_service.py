@@ -24,6 +24,10 @@ async def process_webhook_services(payload: dict):
             logger.info(f"Services found: {params}")
 
         return params
+
+    except InternalServerError as e:
+        raise e
+
     # added for finding error cause
     except Exception as e:
         logger.error(f"Exception occured: {e}")

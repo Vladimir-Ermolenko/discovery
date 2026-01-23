@@ -117,6 +117,13 @@ async def process_webhook_selection(payload: dict):
                 logger.error(f"Got an unexpected response from Tourvisor, finished with KeyError: {e}. Returning 500.",
                              exc_info=True)
                 raise InternalServerError("Tourvisor internal error")
+
+    except InternalServerError as e:
+        raise e
+
+    except UnprocessableEntityError as e:
+        raise e
+
     except Exception as e:
         logger.error(f"Unexpected exception occured: {e}")
         raise InternalServerError("Selection service internal error")

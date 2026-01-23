@@ -76,6 +76,10 @@ async def process_webhook_params(payload: dict):
         filtered_parms = {key: value for key, value in params_processed.items() if key in allowed_keys}
 
         return filtered_parms
+
+    except InternalServerError as e:
+        raise e
+
     # added for finding error cause
     except Exception as e:
         logger.error(f"Exception occurred: {e}")
