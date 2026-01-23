@@ -1,0 +1,122 @@
+import json
+from requests.exceptions import ReadTimeout, Timeout, RequestException
+from selenium.common.exceptions import NoSuchElementException, TimeoutException, WebDriverException
+
+from api.core.dependencies import (logger, chatgpt_manager, tourvisor_manager, session_manager,
+                                   InternalServerError, UnprocessableEntityError)
+
+
+async def process_webhook_selection(payload: dict):
+    update = payload
+    text = update.get("text")
+
+    try:
+        messages_main = chatgpt_manager.build_messages([{"role": "user", "text": text}], "main")
+        cgpt_response_data_main = await chatgpt_manager.send_request(session=session_manager.session,
+                                                                     messages=messages_main)
+        messages_services = chatgpt_manager.build_messages([{"role": "user", "text": text}], "services")
+        cgpt_response_data_services = await chatgpt_manager.send_request(session=session_manager.session,
+                                                                         messages=messages_services)
+
+        if (
+                cgpt_response_data_main in ("no response", "timeout", "error")
+                or "error" in cgpt_response_data_main.keys()
+                or cgpt_response_data_services in ("no response", "timeout", "error")
+                or "error" in cgpt_response_data_services.keys()
+        ):
+            logger.error(
+                f"Got no response / timeout / other error from GPT: {cgpt_response_data_main, cgpt_response_data_services}.")
+            raise InternalServerError("GPT internal error")
+        else:
+            text_main = chatgpt_manager.preprocess_for_sending(cgpt_response_data_main)
+            text_services = chatgpt_manager.preprocess_for_sending(cgpt_response_data_services)
+            try:
+                params = json.loads(text_main)
+                services = json.loads(text_services)
+            except ValueError:
+                logger.error(
+                    f"Didn't receive correct JSON from ChatGPT. Received: {text_main} and {text_services}. Trying to fix.")
+                try:
+                    params = json.loads(text_main.replace("NULL", "\"NULL\""))
+                    services = json.loads(text_services[text_services.find("{"):text_services.find("}") + 1])
+                except ValueError:
+                    logger.error("Couldn't parse params or services JSON from ChatGPT, sending 500.")
+                    raise InternalServerError("GPT internal error")
+
+            params_processed = tourvisor_manager.get_request_params(params, services)
+            if params_processed["api_params"]["adults"] == "2+" or params_processed["web_params"]["adults"] == "2+":
+                params_processed["api_params"]["adults"] = 2
+                params_processed["web_params"]["adults"] = 2
+
+            logger.info(f"Params found: {params_processed}")
+            if (
+                    "NULL" in params_processed["api_params"].values()
+                    or None in params_processed["api_params"].values()
+            ):
+                null_params = set()
+                params_in_russian = tourvisor_manager.params_in_russian_dict
+                for param_name, param_value in params_processed["api_params"].items():
+                    if param_value == "NULL" or param_value is None:
+                        # might need to add check for None only as only it is the case when no departure in dict
+                        if param_name == "departure":
+                            logger.warning(f"No tours for given departure. Returning 200 with empty content and reason.")
+                            return {"selection": None, "reason": "NO_TOURS_FROM_DEPARTURE"}
+
+                        param_in_russian = params_in_russian.get(param_name)
+                        null_params.add(param_in_russian)
+                null_params_string = ", ".join(null_params)
+
+                logger.error(f"Didn't receive params: {null_params_string}.")
+                raise UnprocessableEntityError("Unprocessable Entity")
+
+            try:
+                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+                extended_dates = 0
+                if selection is None:
+                    new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
+                    new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+                    params_processed["api_params"]["date_from"] = new_date_from
+                    params_processed["api_params"]["date_to"] = new_date_to
+                    params_processed["web_params"]["date_from"] = new_date_from
+                    params_processed["web_params"]["date_to"] = new_date_to
+                    extended_dates = 1
+                    selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+
+                    if selection is None:
+                        logger.warning(
+                            f"Couldn't find selection for {params_processed['web_params']}. Returning 200 with empty body and reason.")
+                        return {"selection": None, "reason": "NO_TOURS_FOUND"}
+
+                logger.info(f"Selection: {selection}")
+
+                logger.info("Trying to create link")
+                try:
+                    selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
+                    if extended_dates:
+                        selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
+                    else:
+                        selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
+
+                    selection = selection_start + selection
+                    logger.info(f"Created link successfully: {selection_link}")
+                except (NoSuchElementException, TimeoutException, WebDriverException) as e:
+                    logger.error(f"Failed to create selection link due to this Selenium error: {e}", exc_info=True)
+                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+                except (ReadTimeout, Timeout, RequestException) as e:
+                    logger.error(f"Failed to create selection link due to this Requests error: {e}", exc_info=True)
+                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+                except Exception as e:
+                    logger.error(f"Failed to create selection link due to this unknown exception: {e}", exc_info=True)
+                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+
+                return {"selection": selection}
+
+            # we do catch KeyException here as we get it when we try to process an error message as an API response
+            # though here we actually don't really know what happened
+            except KeyError as e:
+                logger.error(f"Got an unexpected response from Tourvisor, finished with KeyError: {e}. Returning 500.",
+                             exc_info=True)
+                raise InternalServerError("Tourvisor internal error")
+    except Exception as e:
+        logger.error(f"Unexpected exception occured: {e}")
+        raise InternalServerError("Selection service internal error")
