@@ -1,11 +1,11 @@
 import asyncio
 from json import JSONDecodeError
 
-from aiogram import Bot, Dispatcher
 from aiogram.types import Update
 from fastapi import APIRouter, Request, BackgroundTasks
 from fastapi.responses import PlainTextResponse, JSONResponse
 
+import api.services.telegram_bot_service
 from api.core.dependencies import logger, tg_manager, InternalServerError, UnprocessableEntityError
 from api.services.selection_service import process_webhook_selection
 from api.services.params_service import process_webhook_params
@@ -24,11 +24,8 @@ async def webhook(request: Request):
     update = Update(**await request.json())
     tg_manager.update_id = update.update_id
 
-    Bot.set_current(tg_manager.bot)
-    Dispatcher.set_current(tg_manager.dp)
-
-    # Process update
-    await tg_manager.dp.process_update(update)
+    # Process the update asynchronously in the background
+    asyncio.create_task(tg_manager.dp.process_update(update))
 
     return PlainTextResponse("ok", status_code=200)
 
