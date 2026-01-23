@@ -1,6 +1,7 @@
 import asyncio
 from json import JSONDecodeError
 
+from aiogram import Bot, Dispatcher
 from aiogram.types import Update
 from fastapi import APIRouter, Request, BackgroundTasks
 from fastapi.responses import PlainTextResponse, JSONResponse
@@ -23,13 +24,13 @@ async def webhook(request: Request):
     update = Update(**await request.json())
     tg_manager.update_id = update.update_id
 
-    # Respond to Telegram immediately so it doesn't resend the update.
-    response = PlainTextResponse("ok", status_code=200)
+    Bot.set_current(tg_manager.bot)
+    Dispatcher.set_current(tg_manager.dp)
 
-    # Process the update asynchronously in the background
-    asyncio.create_task(tg_manager.dp.process_update(update))
+    # Process update
+    await tg_manager.dp.process_update(update)
 
-    return response
+    return PlainTextResponse("ok", status_code=200)
 
 # external webhook to build selection based on received message history
 @router.post("/build_selection")
