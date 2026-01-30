@@ -375,13 +375,28 @@ class TourvisorManager:
         country_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVCountryFilter")))
         country_filter_button.click()
         try:
-            country_exact_button = WebDriverWait(self.driver, 5).until(
-                EC.presence_of_element_located((By.XPATH, f"//*[contains(text(), '{country}')]")))
-            country_exact_button.click()
+            countries_list_container = wait.until(
+                EC.presence_of_element_located(
+                    (By.CSS_SELECTOR, "div.TVCountryAirportList")))
+            country_item = countries_list_container.find_element(
+                By.XPATH,
+                f".//*[normalize-space()='{country}']"
+            )
+            self.driver.execute_script(
+                "arguments[0].scrollIntoView({block:'center', inline:'nearest'});",
+                country_item
+            )
+            wait.until(EC.element_to_be_clickable(country_item))
+            country_item.click()
+
             time.sleep(0.3)
         except NoSuchElementException as original_exc:
             raise NoSuchElementException(
                 "There are no tours to this destination from the chosen city."
+            ) from original_exc
+        except TimeoutException as original_exc:
+            raise NoSuchElementException(
+                "Clicker died by timeout while trying to find the chosen country."
             ) from original_exc
 
         dates_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVFlyDatesFilter")))
@@ -650,7 +665,7 @@ class TourvisorManager:
 
 # if __name__ == "__main__":
 #     from utils.config_reader import ConfigReader
-#     config = ConfigReader(config_rel_path="resources/config.yaml").get_config()
+#     config = ConfigReader(config_rel_path="api/core/config.yaml").get_config()
 #     tourvisor_manager = TourvisorManager(
 #         search_url=config.get("TOURVISOR_SEARCH_URL"),
 #         result_url=config.get("TOURVISOR_RESULT_URL"),
@@ -662,19 +677,19 @@ class TourvisorManager:
 #         dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
 #     )
 #
-#     params_processed = {"api_params": {'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}}
-#     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
-#     if selection is None:
-#         new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
-#         new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
-#         params_processed["api_params"]["date_from"] = new_date_from
-#         params_processed["api_params"]["date_to"] = new_date_to
-#         selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
-#
-#         if selection is None:
-#             print(f"Couldn't find selection for {params_processed}. Returning 204.")
+#     # params_processed = {"api_params": {'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}}
+#     # selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+#     # if selection is None:
+#     #     new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
+#     #     new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+#     #     params_processed["api_params"]["date_from"] = new_date_from
+#     #     params_processed["api_params"]["date_to"] = new_date_to
+#     #     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+#     #
+#     #     if selection is None:
+#     #         print(f"Couldn't find selection for {params_processed}. Returning 204.")
 #
 #     # results = tourvisor_manager.search_tours({'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
 #     # results = tourvisor_manager.search_tours({'departure': '1', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'services': '15', 'cheapest': 1})
-#     # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'ОАЭ', 'regions': 0, 'subregions': 0, 'date_from': '01.01.2026', 'date_to': '08.01.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'services': ['Первая линия', 'Бассейн'], 'cheapest': '1'}, ['RIXOS THE PALM DUBAI HOTEL & SUITES', 'ATLANTIS THE PALM', 'RIXOS BAB AL BAHR', 'RIXOS MARINA ABU DHABI'])
-#     print(selection, hotel_list)
+#     link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'Шри-Ланка', 'regions': 0, 'subregions': 0, 'date_from': '01.03.2026', 'date_to': '08.03.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'services': ['Первая линия', 'Бассейн'], 'cheapest': '1'}, ['RIXOS THE PALM DUBAI HOTEL & SUITES', 'ATLANTIS THE PALM', 'RIXOS BAB AL BAHR', 'RIXOS MARINA ABU DHABI'])
+#     print(link)
