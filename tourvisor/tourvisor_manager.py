@@ -47,7 +47,18 @@ class TourvisorManager:
             "web_params": {}
         }
         params_processed["api_params"]["departure"] = self.departure_dict.get(params.get("departure").lower())
-        params_processed["web_params"]["departure"] = params.get("departure")
+        departure = params.get("departure")
+        if departure.lower() in ("санкт-петербург", "санкт петербург"):
+            departure = "С.Петербург"
+        elif departure.lower() == "нижний новгород":
+            departure = "Н.Новгород"
+        elif departure.lower() in ("петропавловск-камчатский", "петропавловск камчатский"):
+            departure = "П.Камчатский"
+        elif departure.lower() in ("южно-сахалинск", "южно сахалинск"):
+            departure = "Ю.Сахалинск"
+        elif departure.lower() == "минеральные воды":
+            departure = "Мин.Воды"
+        params_processed["web_params"]["departure"] = departure
 
         params_processed["api_params"]["country"] = self.country_dict.get(params.get("country").lower())
         params_processed["web_params"]["country"] = params.get("country")
