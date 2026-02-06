@@ -23,14 +23,11 @@ async def job_dispatcher():
             result_store[job_id] = {"status": "processing"}
 
             try:
-                result = await loop.run_in_executor(
-                    pool,
-                    process_webhook_selection,  # sync
-                    payload,
-                )
+                selection = await process_webhook_selection(payload, pool)
+
                 result_store[job_id] = {
                     "status": "done",
-                    "result": result,
+                    "result": selection,
                 }
             except Exception as e:
                 result_store[job_id] = {

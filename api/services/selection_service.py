@@ -1,3 +1,4 @@
+import asyncio
 import json
 from requests.exceptions import ReadTimeout, Timeout, RequestException
 from selenium.common.exceptions import NoSuchElementException, TimeoutException, WebDriverException
@@ -6,7 +7,7 @@ from api.core.dependencies import (logger, chatgpt_manager, tourvisor_manager, s
                                    InternalServerError, UnprocessableEntityError)
 
 
-async def process_webhook_selection(payload: dict):
+async def process_webhook_selection(payload: dict, pool):
     update = payload
     text = update.get("text")
 
@@ -89,27 +90,21 @@ async def process_webhook_selection(payload: dict):
 
                 logger.info(f"Selection: {selection}")
 
-                logger.info("Trying to create link")
-                try:
-                    selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
-                    if extended_dates:
-                        selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
-                    else:
-                        selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
+                selection_dict = {
+                    "selection": selection,
+                    "params_processed": params_processed,
+                    "hotel_list": hotel_list,
+                    "extended_dates": extended_dates
+                }
 
-                    selection = selection_start + selection
-                    logger.info(f"Created link successfully: {selection_link}")
-                except (NoSuchElementException, TimeoutException, WebDriverException) as e:
-                    logger.error(f"Failed to create selection link due to this Selenium error: {e}", exc_info=True)
-                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
-                except (ReadTimeout, Timeout, RequestException) as e:
-                    logger.error(f"Failed to create selection link due to this Requests error: {e}", exc_info=True)
-                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
-                except Exception as e:
-                    logger.error(f"Failed to create selection link due to this unknown exception: {e}", exc_info=True)
-                    selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+                loop = asyncio.get_running_loop()
+                finalised_selection = await loop.run_in_executor(
+                    pool,
+                    process_webhook_selection_link,
+                    selection_dict,
+                )
 
-                return {"selection": selection}
+                return finalised_selection
 
             # we do catch KeyException here as we get it when we try to process an error message as an API response
             # though here we actually don't really know what happened
@@ -127,3 +122,32 @@ async def process_webhook_selection(payload: dict):
     except Exception as e:
         logger.error(f"Unexpected exception occured: {e}")
         raise InternalServerError("Selection service internal error")
+
+
+def process_webhook_selection_link(selection_data: dict):
+    selection = selection_data.get("selection")
+    params_processed = selection_data.get("params_processed")
+    hotel_list = selection_data.get("hotel_list")
+    extended_dates = selection_data.get("extended_dates")
+
+    logger.info("Trying to create link")
+    try:
+        selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
+        if extended_dates:
+            selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
+        else:
+            selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
+
+        selection = selection_start + selection
+        logger.info(f"Created link successfully: {selection_link}")
+    except (NoSuchElementException, TimeoutException, WebDriverException) as e:
+        logger.error(f"Failed to create selection link due to this Selenium error: {e}", exc_info=True)
+        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+    except (ReadTimeout, Timeout, RequestException) as e:
+        logger.error(f"Failed to create selection link due to this Requests error: {e}", exc_info=True)
+        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+    except Exception as e:
+        logger.error(f"Failed to create selection link due to this unknown exception: {e}", exc_info=True)
+        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+
+    return {"selection": selection}
