@@ -1,3 +1,4 @@
+import uuid
 import asyncio
 from json import JSONDecodeError
 
@@ -6,10 +7,10 @@ from fastapi import APIRouter, Request, BackgroundTasks
 from fastapi.responses import PlainTextResponse, JSONResponse
 
 import api.services.telegram_bot_service
-from api.core.dependencies import logger, tg_manager, InternalServerError, UnprocessableEntityError
-from api.services.selection_service import process_webhook_selection
+from api.core.dependencies import logger, tg_manager, InternalServerError
 from api.services.params_service import process_webhook_params
 from api.services.services_service import process_webhook_services
+from api.services.user_queues import enqueue_job, result_store
 
 
 router = APIRouter()
@@ -31,7 +32,7 @@ async def webhook(request: Request):
 
 # external webhook to build selection based on received message history
 @router.post("/build_selection")
-async def build_selection(request: Request):
+async def build_selection(request: Request, background_tasks: BackgroundTasks):
     try:
         update = await request.json()
     except JSONDecodeError:
@@ -48,13 +49,35 @@ async def build_selection(request: Request):
         logger.info(f"Non-JSON get selection request from client: {update}")
         return PlainTextResponse("Unprocessable Entity", status_code=422)
 
-    logger.info(f"Received request to get selection: {update}.")
-    # enqueue build selection job
-    # assign job_id
-    # send job_id as a response to client
+    request_type = update.get("type")
 
-    try:
-        selection_dict = await process_webhook_selection(update)
+    if request_type == "get_selection":
+        logger.info(f"Received request to get selection: {update}.")
+        job_id = uuid.uuid4().hex
+        background_tasks.add_task(
+            enqueue_job,
+            job_id,
+            update
+        )
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "accepted",
+                "job_id": job_id,
+            }
+        )
+    elif request_type == "status_update":
+        logger.info(f"Received request to get status_update: {update}.")
+        job_id = update.get("job_id")
+        job = result_store.get(job_id).get("status")
+        if not job:
+            return PlainTextResponse("Unprocessable Entity", status_code=422)
+        return job
+    elif request_type == "result":
+        logger.info(f"Received request to get selection result: {update}.")
+        job_id = update.get("job_id")
+
+        selection_dict = result_store.get(job_id).get("result")
         selection = selection_dict.get("selection")
         if selection:
             return JSONResponse(
@@ -81,11 +104,8 @@ async def build_selection(request: Request):
                         "reason": reason
                     }
                 )
-
-    except InternalServerError as e:
-        return PlainTextResponse(str(e), status_code=500)
-    except UnprocessableEntityError as e:
-        return PlainTextResponse(str(e), status_code=422)
+    else:
+        return PlainTextResponse("Unprocessable Entity", status_code=422)
 
 @router.post("/get_params")
 async def get_params(request: Request):
