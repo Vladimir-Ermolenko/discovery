@@ -3,6 +3,7 @@ import asyncio
 from concurrent.futures import ProcessPoolExecutor
 
 from api.services.selection_service import process_webhook_selection
+from api.core.dependencies import logger
 
 
 job_queue: asyncio.Queue[tuple[str, dict]] = asyncio.Queue()
@@ -36,5 +37,7 @@ async def job_dispatcher():
                     "status": "failed",
                     "error": str(e),
                 }
+                logger.error(f"Job dispatcher error: {e}")
+
             finally:
                 job_queue.task_done()
