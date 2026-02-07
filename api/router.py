@@ -71,10 +71,20 @@ async def build_selection(request: Request, background_tasks: BackgroundTasks):
         job_id = update.get("job_id")
         if not job_id:
             return PlainTextResponse("No job_id field is provided", status_code=422)
+
         job = result_store.get(job_id).get("status")
         if not job:
             return PlainTextResponse("No such job_id", status_code=422)
-        return job
+
+        if job in ("accepted", "processing"):
+            return PlainTextResponse("Processing", status_code=202)
+        elif job == "done":
+            return PlainTextResponse("Done", status_code=200)
+        elif job == "failed":
+            return PlainTextResponse("Failed", status_code=400)
+        else:
+            return PlainTextResponse("Unknown job_id", status_code=422)
+
     elif request_type == "result":
         logger.info(f"Received request to get selection result: {update}.")
         job_id = update.get("job_id")
