@@ -417,7 +417,7 @@ class TourvisorManager:
         date_from_object = datetime.strptime(date_from, "%d.%m.%Y").date()
         date_from_month_russian = self.months_dict.get(date_from_object.strftime("%B"))
 
-        visible_months = []
+        visible_months = [month for month in self.get_visible_months(wait)]
         while date_from_month_russian not in visible_months:
             current_state = self.get_visible_months(wait)
             visible_months.extend(current_state)
