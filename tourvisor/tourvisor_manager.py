@@ -365,10 +365,22 @@ class TourvisorManager:
             password_input.send_keys(self.web_password)
             password_input.send_keys(Keys.ENTER)
 
-        departure_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVDepartureFilter")))
+        departure_filter_button = wait.until(EC.element_to_be_clickable((By.CLASS_NAME, "TVDepartureFilter")))
         departure_filter_button.click()
+
+        wait.until(
+            EC.visibility_of_element_located(
+                (By.CSS_SELECTOR, "div.TVTooltip.TVDepartureSelectTooltip")
+            )
+        )
         departure_exact_button = wait.until(
-            EC.presence_of_element_located((By.XPATH, f"//*[contains(text(), '{departure}')]")))
+            EC.element_to_be_clickable((
+                By.XPATH,
+                f"//div[contains(@class,'TVDepartureSelectTooltip')]"
+                f"//div[contains(@class,'TVDepartureTableControl')]"
+                f"//*[contains(text(), '{departure}')]"
+            ))
+        )
         departure_exact_button.click()
         time.sleep(0.3)
 
@@ -402,19 +414,25 @@ class TourvisorManager:
         dates_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVFlyDatesFilter")))
         dates_filter_button.click()
 
-        current_date = datetime.now().date()
-
         date_from_object = datetime.strptime(date_from, "%d.%m.%Y").date()
         date_from_month_russian = self.months_dict.get(date_from_object.strftime("%B"))
-        date_from_month_diff = (date_from_object.year - current_date.year) * 12 + date_from_object.month - current_date.month
-        for _ in range(date_from_month_diff):
+
+        visible_months = []
+        while date_from_month_russian not in visible_months:
+            current_state = self.get_visible_months(wait)
+            visible_months.extend(current_state)
+
             next_month_button = wait.until(
                 EC.presence_of_element_located((By.CLASS_NAME, "TVCalendarSliderViewRightButton")))
-            time.sleep(0.1)
             next_month_button.click()
-            time.sleep(1)
+
+            wait.until(
+                lambda d: self.get_visible_months(wait) != current_state
+            )
+            time.sleep(0.3)
+
         date_from_day = date_from_object.day
-        date_from_calendar = wait.until(EC.presence_of_element_located((
+        date_from_calendar = wait.until(EC.visibility_of_element_located((
             By.XPATH, f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_from_month_russian}')]]"
         )))
         date_from_calendar.find_element(By.XPATH, f".//t-td[@data-value={date_from_day}]").click()
@@ -422,15 +440,22 @@ class TourvisorManager:
 
         date_to_object = datetime.strptime(date_to, "%d.%m.%Y").date()
         date_to_month_russian = self.months_dict.get(date_to_object.strftime("%B"))
-        date_to_month_diff = (date_to_object.year - date_from_object.year) * 12 + date_to_object.month - date_from_object.month
-        for _ in range(date_to_month_diff):
+
+        while date_to_month_russian not in visible_months:
+            current_state = self.get_visible_months(wait)
+            visible_months.extend(current_state)
+
             next_month_button = wait.until(
                 EC.presence_of_element_located((By.CLASS_NAME, "TVCalendarSliderViewRightButton")))
-            time.sleep(0.1)
             next_month_button.click()
-            time.sleep(1)
+
+            wait.until(
+                lambda d: self.get_visible_months(wait) != current_state
+            )
+            time.sleep(0.3)
+
         date_to_day = date_to_object.day
-        date_to_calendar = wait.until(EC.presence_of_element_located((
+        date_to_calendar = wait.until(EC.visibility_of_element_located((
             By.XPATH, f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_to_month_russian}')]]"
         )))
         date_to_calendar.find_element(By.XPATH, f".//t-td[@data-value={date_to_day}]").click()
@@ -649,6 +674,15 @@ class TourvisorManager:
         return selection_link
 
     @staticmethod
+    def get_visible_months(wait):
+        month_elements = wait.until(
+            EC.presence_of_all_elements_located(
+                (By.CSS_SELECTOR, "div.TVCalendarTitleControlMonth")
+            )
+        )
+        return [m.text.strip().capitalize() for m in month_elements]
+
+    @staticmethod
     def add_days(date: str, number_of_days: int):
         new_date = datetime.strftime(datetime.strptime(date, "%d.%m.%Y").date() + timedelta(days=number_of_days),
                                      "%d.%m.%Y")
@@ -691,5 +725,5 @@ class TourvisorManager:
 #
 #     # results = tourvisor_manager.search_tours({'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
 #     # results = tourvisor_manager.search_tours({'departure': '1', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'services': '15', 'cheapest': 1})
-#     link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'Шри-Ланка', 'regions': 0, 'subregions': 0, 'date_from': '01.03.2026', 'date_to': '08.03.2026', 'nights_from': '7', 'nights_to': '7', 'adults': '4', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': '0', 'min_budget': '0', 'max_budget': '0', 'services': ['Первая линия', 'Бассейн'], 'cheapest': '1'}, ['RIXOS THE PALM DUBAI HOTEL & SUITES', 'ATLANTIS THE PALM', 'RIXOS BAB AL BAHR', 'RIXOS MARINA ABU DHABI'])
+#     link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'Вьетнам', 'regions': 0, 'subregions': 0, 'date_from': '01.10.2026', 'date_to': '31.10.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}, ['HOANG HAI (GOLDEN SEA) HOTEL', 'NANG VANG (EX. THANH BINH 2)', 'BOSS HOTEL', 'SMILE'])
 #     print(link)

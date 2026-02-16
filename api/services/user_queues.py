@@ -14,8 +14,6 @@ async def enqueue_job(job_id: str, payload: dict):
     await job_queue.put((job_id, payload))
 
 async def job_dispatcher():
-    loop = asyncio.get_running_loop()
-
     with ProcessPoolExecutor(max_workers=1) as pool:
         while True:
             job_id, payload = await job_queue.get()
