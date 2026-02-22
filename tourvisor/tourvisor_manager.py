@@ -1,18 +1,24 @@
+import asyncio
 import random
 import time
 import requests
 import json
+
 from typing import Any
 from pathlib import Path
 from datetime import datetime, timedelta
 from collections import defaultdict
+
+from aiohttp import ClientSession
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException, TimeoutException, WebDriverException
+from selenium.common.exceptions import NoSuchElementException, TimeoutException
+from aiohttp import ClientTimeout
+from aiohttp.client_exceptions import ClientError
 
 from utils.date_helper import fix_date_string_ddmmyyyy
 
@@ -163,7 +169,7 @@ class TourvisorManager:
 
         return params_processed
 
-    def search_tours(self, params: dict[str, Any]):
+    async def search_tours(self, session: ClientSession, params: dict[str, Any]):
         date_from = params.get("date_from")
         date_to = params.get("date_to")
 
@@ -219,15 +225,18 @@ class TourvisorManager:
         tries = 5
         while tries > 0:
             try:
-                request_response = requests.get(self.search_url, params_request, timeout=10)
+                async with session.get(
+                        self.search_url,
+                        params=params_request,
+                        timeout=ClientTimeout(total=10),
+                ) as resp:
+                    if resp.status == 204:
+                        return None, None
 
-                if request_response.status_code == 204:
-                    return None, None
+                    resp.raise_for_status()
+                    data = await resp.json()
 
-                request_response.raise_for_status()  # raises for 4xx/5xx
-                request_response = request_response.text
-
-                request_id = json.loads(request_response)["result"]["requestid"]
+                request_id = data["result"]["requestid"]
 
                 params_result = {
                     "authlogin": self.login,
@@ -240,9 +249,19 @@ class TourvisorManager:
                 progress = 0
                 status = defaultdict(int)
                 while progress < 100:
-                    status = json.loads(requests.get(self.result_url, params_result, timeout=10).text)["data"]["status"]
+                    async with session.get(
+                            self.result_url,
+                            params=params_result,
+                            timeout=ClientTimeout(total=10),
+                    ) as resp:
+                        resp.raise_for_status()
+                        result_data = await resp.json()
+
+                    status = result_data["data"]["status"]
                     progress = status["progress"]
-                    time.sleep(1)
+
+                    if progress < 100:
+                        await asyncio.sleep(5)
 
                 hotels_found = status["hotelsfound"]
                 if hotels_found == 0:
@@ -250,15 +269,29 @@ class TourvisorManager:
 
                 params_result["type"] = "result"
                 params_result["onpage"] = hotels_found
-                search_result = json.loads(requests.get(self.result_url, params_result, timeout=10).text)
 
-                selection, hotel_list = self.create_selection(search_result, hotels_found, max_budget, cheapest)
+                async with session.get(
+                        self.result_url,
+                        params=params_result,
+                        timeout=ClientTimeout(total=10),
+                ) as resp:
+                    resp.raise_for_status()
+                    search_result = await resp.json()
+
+                selection, hotel_list = self.create_selection(
+                    search_result,
+                    hotels_found,
+                    params.get("max_budget"),
+                    params.get("cheapest"),
+                )
 
                 return selection, hotel_list
 
-            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            except (ClientError, asyncio.TimeoutError):
                 tries -= 1
-                time.sleep(2)
+                await asyncio.sleep(2)
+
+            return None, None
         else:
             return None, None
 

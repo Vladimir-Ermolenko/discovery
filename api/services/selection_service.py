@@ -71,7 +71,7 @@ async def process_webhook_selection(payload: dict, pool):
                 raise UnprocessableEntityError("Unprocessable Entity")
 
             try:
-                selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+                selection, hotel_list = await tourvisor_manager.search_tours(params_processed["api_params"])
                 extended_dates = 0
                 if selection is None:
                     new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
@@ -81,7 +81,7 @@ async def process_webhook_selection(payload: dict, pool):
                     params_processed["web_params"]["date_from"] = new_date_from
                     params_processed["web_params"]["date_to"] = new_date_to
                     extended_dates = 1
-                    selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+                    selection, hotel_list = await tourvisor_manager.search_tours(params_processed["api_params"])
 
                     if selection is None:
                         logger.warning(
