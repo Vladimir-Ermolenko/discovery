@@ -666,20 +666,13 @@ class TourvisorManager:
             EC.element_to_be_clickable((By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")))
         selection_button.click()
 
-        share_button = wait.until(
-            EC.element_to_be_clickable((By.CLASS_NAME, "TVCartShareLinkContent"))
-        )
-        share_button.click()
-
-        share_link_button = wait.until(
-            EC.element_to_be_clickable((By.CLASS_NAME, "TVShareButtonContent"))
-        )
-        share_link_button.click()
-
-        selection_link = "https://dscv.ru/" + "#" + self.driver.current_url.split("#")[-1]
+        cart_id = WebDriverWait(self.driver, 10).until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
+        ).text
+        selection_link = "https://dscv.ru/" + "#tvcartid=" + cart_id
 
         self.driver.execute_script("""
-                    const modal = document.querySelector('.TVModalContainer.TVShareWindow');
+                    const modal = document.querySelector('.TVModalContainer');
                     if (modal) {
                         const closeBtn = modal.querySelector('.TVClosePopUp');
                         if (closeBtn) {
@@ -688,21 +681,30 @@ class TourvisorManager:
                             console.warn('Close button not found inside modal');
                         }
                     } else {
-                        console.warn('Share modal not found');
+                        console.warn('Cart modal not found');
                     }
                 """)
 
-        new_selection_button = wait.until(
-            EC.element_to_be_clickable((By.CSS_SELECTOR, ".TVCartMenuItemBlock.TVCartNew"))
+        self.driver.execute_script("window.scrollTo(0, 0);")
+
+        new_selection_button = WebDriverWait(self.driver, 10).until(
+            EC.element_to_be_clickable((
+                By.XPATH,
+                "//button[.//div[normalize-space()='Новая подборка']]"
+            ))
         )
         new_selection_button.click()
 
         actions_control = WebDriverWait(self.driver, 10).until(
-            EC.visibility_of_element_located((By.CLASS_NAME, "TVActionsControl"))
+            EC.visibility_of_element_located((By.CLASS_NAME, "TVActionsModal"))
         )
-        confirm_new_selection_button = actions_control.find_element(By.CSS_SELECTOR,
-                                                                    ".TVActionsButton.TVNewCartConfirmYes")
-        confirm_new_selection_button.click()
+        start_new_selection_button = WebDriverWait(actions_control, 10).until(
+            EC.element_to_be_clickable((
+                By.XPATH,
+                "//div[contains(@class,'TVActionsButton') and normalize-space()='Начать новую подборку']"
+            ))
+        )
+        start_new_selection_button.click()
 
         self.driver.quit()
 
