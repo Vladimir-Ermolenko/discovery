@@ -72,6 +72,8 @@ class TourvisorManager:
         region_value = params.get("regions") # region value may be 0 if not found in the request
         if region_value != 0 and region_value != "0":
             params_processed["api_params"]["regions"] = self.region_dict.get(region_value.lower())
+            if region_value.lower() == "шарм эль шейх":
+                region_value = "Шарм-Эль-Шейх"
             params_processed["web_params"]["regions"] = region_value
         else:
             params_processed["api_params"]["regions"] = int(region_value)
