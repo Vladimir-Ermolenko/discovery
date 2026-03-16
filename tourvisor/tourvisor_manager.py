@@ -260,7 +260,10 @@ class TourvisorManager:
                         result_data = await resp.json()
 
                     status = result_data["data"]["status"]
-                    progress = status["progress"]
+                    try:
+                        progress = status["progress"]
+                    except KeyError:
+                        progress = 0
 
                     if progress < 100:
                         await asyncio.sleep(5)
@@ -734,33 +737,41 @@ class TourvisorManager:
 
         return datetime.strftime(new_date, "%d.%m.%Y")
 
-# if __name__ == "__main__":
-#     from utils.config_reader import ConfigReader
-#     config = ConfigReader(config_rel_path="api/core/config.yaml").get_config()
-#     tourvisor_manager = TourvisorManager(
-#         search_url=config.get("TOURVISOR_SEARCH_URL"),
-#         result_url=config.get("TOURVISOR_RESULT_URL"),
-#         login=config.get("TOURVISOR_LOGIN"),
-#         password=config.get("TOURVISOR_PASSWORD"),
-#         web_search_url=config.get("TOURVISOR_WEB_SEARCH_URL"),
-#         web_login=config.get("TOURVISOR_WEB_LOGIN"),
-#         web_password=config.get("TOURVISOR_WEB_PASSWORD"),
-#         dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
-#     )
+
+# if __name__ == '__main__':
+#     async def main():
+#         from utils.config_reader import ConfigReader
+#         from api.core.dependencies import session_manager
 #
-#     # params_processed = {"api_params": {'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}}
-#     # selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
-#     # if selection is None:
-#     #     new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
-#     #     new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
-#     #     params_processed["api_params"]["date_from"] = new_date_from
-#     #     params_processed["api_params"]["date_to"] = new_date_to
-#     #     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
-#     #
-#     #     if selection is None:
-#     #         print(f"Couldn't find selection for {params_processed}. Returning 204.")
+#         await session_manager.init_session()
 #
-#     # results = tourvisor_manager.search_tours({'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
-#     # results = tourvisor_manager.search_tours({'departure': '1', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'services': '15', 'cheapest': 1})
-#     link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'Вьетнам', 'regions': 0, 'subregions': 0, 'date_from': '01.10.2026', 'date_to': '31.10.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}, ['HOANG HAI (GOLDEN SEA) HOTEL', 'NANG VANG (EX. THANH BINH 2)', 'BOSS HOTEL', 'SMILE'])
-#     print(link)
+#         config = ConfigReader(config_rel_path="api/core/config.yaml").get_config()
+#         tourvisor_manager = TourvisorManager(
+#             search_url=config.get("TOURVISOR_SEARCH_URL"),
+#             result_url=config.get("TOURVISOR_RESULT_URL"),
+#             login=config.get("TOURVISOR_LOGIN"),
+#             password=config.get("TOURVISOR_PASSWORD"),
+#             web_search_url=config.get("TOURVISOR_WEB_SEARCH_URL"),
+#             web_login=config.get("TOURVISOR_WEB_LOGIN"),
+#             web_password=config.get("TOURVISOR_WEB_PASSWORD"),
+#             dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
+#         )
+#
+#         # params_processed = {"api_params": {'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}}
+#         # selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+#         # if selection is None:
+#         #     new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
+#         #     new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+#         #     params_processed["api_params"]["date_from"] = new_date_from
+#         #     params_processed["api_params"]["date_to"] = new_date_to
+#         #     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+#         #
+#         #     if selection is None:
+#         #         print(f"Couldn't find selection for {params_processed}. Returning 204.")
+#
+#         results = await tourvisor_manager.search_tours(session=session_manager.session, params={'departure': '9', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '10.04.2026', 'date_to': '15.04.2026', 'nights_from': '10', 'nights_to': '15', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
+#         # results = tourvisor_manager.search_tours({'departure': '1', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'services': '15', 'cheapest': 1})
+#         # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'Вьетнам', 'regions': 0, 'subregions': 0, 'date_from': '01.10.2026', 'date_to': '31.10.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}, ['HOANG HAI (GOLDEN SEA) HOTEL', 'NANG VANG (EX. THANH BINH 2)', 'BOSS HOTEL', 'SMILE'])
+#         print(results)
+#
+#     asyncio.run(main())
