@@ -259,8 +259,8 @@ class TourvisorManager:
                         resp.raise_for_status()
                         result_data = await resp.json()
 
-                    status = result_data["data"]["status"]
-                    progress = status["progress"]
+                        status = result_data["data"]["status"]
+                        progress = status["progress"]
 
                     if progress < 100:
                         await asyncio.sleep(5)
