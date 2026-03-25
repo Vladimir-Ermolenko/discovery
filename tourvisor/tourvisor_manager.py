@@ -335,15 +335,13 @@ class TourvisorManager:
             if number == 4:
                 break
             number += 1
-            selection_message += "\n{number}. Страна: {country_name}\nКурорт: {region_name}\nКоличество ночей: {nights}\nДата вылета: {fly_date}\nНазвание отеля: {hotel_name}\nКоличество звёзд отеля: {hotel_stars}\nОписание отеля: {hotel_description}\nПитание: {meal_russian}\nСтоимость: {price} рублей\n".format(
+            selection_message += "\n{number}. Курорт: {region_name}\nКоличество ночей: {nights}\nДата вылета: {fly_date}\nНазвание отеля: {hotel_name}\nКоличество звёзд отеля: {hotel_stars}\nПитание: {meal_russian}\nСтоимость: {price} рублей\n".format(
                 number=number,
-                country_name=hotel["countryname"],
                 region_name=hotel["regionname"],
                 nights=hotel["tours"]["tour"][0]["nights"],
                 fly_date=hotel["tours"]["tour"][0]["flydate"],
                 hotel_name=hotel["hotelname"],
                 hotel_stars=hotel["hotelstars"],
-                hotel_description=hotel["hoteldescription"],
                 meal_russian=hotel["tours"]["tour"][0]["mealrussian"],
                 price=hotel["tours"]["tour"][0]["price"]
             )

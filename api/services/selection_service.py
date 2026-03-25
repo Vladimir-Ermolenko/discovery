@@ -136,20 +136,20 @@ def process_webhook_selection_link(selection_data: dict):
     try:
         selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
         if extended_dates:
-            selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
+            selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты.\nВот подборка туров по вашему запросу с описанием отелей: {selection_link}\nНиже для удобства дублирую текстом:\n"
         else:
-            selection_start = f"Вот подборка туров по вашему запросу: {selection_link}\n"
+            selection_start = f"Вот подборка туров по вашему запросу с описанием отелей: {selection_link}\nНиже для удобства дублирую текстом:\n"
 
         selection = selection_start + selection
         logger.info(f"Created link successfully: {selection_link}")
     except (NoSuchElementException, TimeoutException, WebDriverException) as e:
         logger.error(f"Failed to create selection link due to this Selenium error: {e}", exc_info=True)
-        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам описание туров текстом:\n" + selection
     except (ReadTimeout, Timeout, RequestException) as e:
         logger.error(f"Failed to create selection link due to this Requests error: {e}", exc_info=True)
-        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам описание туров текстом:\n" + selection
     except Exception as e:
         logger.error(f"Failed to create selection link due to this unknown exception: {e}", exc_info=True)
-        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам текстовое описание туров:\n" + selection
+        selection = "К сожалению, не удалось сформировать ссылку на подборку. Отправляю вам описание туров текстом:\n" + selection
 
     return {"selection": selection}
