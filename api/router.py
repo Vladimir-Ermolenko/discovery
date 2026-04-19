@@ -81,7 +81,7 @@ async def build_selection(request: Request, background_tasks: BackgroundTasks):
         elif job == "done":
             return PlainTextResponse("Done", status_code=200)
         elif job == "failed":
-            return PlainTextResponse("Failed", status_code=400)
+            return PlainTextResponse("Couldn't find tours due to an error on server side", status_code=500)
         else:
             return PlainTextResponse("Unknown job_id", status_code=422)
 
