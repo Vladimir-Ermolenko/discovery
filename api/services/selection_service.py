@@ -77,7 +77,7 @@ async def process_webhook_selection(payload: dict, pool):
                     or "adults" in null_params
                 ):
                     logger.error(f"Didn't receive necessary params: {null_params_string}.")
-                    raise UnprocessableEntityError("Unprocessable Entity")
+                    raise UnprocessableEntityError("Didn't receive necessary params: " + null_params_string)
 
                 if "regions" in null_params:
                     params_not_found["regions"] = params.get("regions")
