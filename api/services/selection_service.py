@@ -81,11 +81,11 @@ async def process_webhook_selection(payload: dict, pool):
 
                 if "regions" in null_params:
                     params_not_found["regions"] = params.get("regions")
-                    logger.warning(f"Couldn't find region: {params.get('regions')} in dict.")
+                    logger.warning(f"Couldn't find region: \"{params.get('regions')}\" in dict.")
 
                 if "subregions" in null_params:
                     params_not_found["subregions"] = params.get("subregions")
-                    logger.warning(f"Couldn't find region: {params.get('subregions')} in dict.")
+                    logger.warning(f"Couldn't find region: \"{params.get('subregions')}\" in dict.")
 
             try:
                 selection, hotel_list = await tourvisor_manager.search_tours(session=session_manager.session,
