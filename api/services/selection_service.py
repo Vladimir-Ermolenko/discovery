@@ -66,9 +66,8 @@ async def process_webhook_selection(payload: dict, pool):
 
                         param_in_russian = params_in_russian.get(param_name)
                         null_params[param_name] = param_in_russian
-                null_params_string = ", ".join(list(null_params.values()))
 
-                logger.error(f"Didn't receive params: {null_params_string}.")
+                null_params_string = ", ".join(list(null_params.values()))
                 if (
                     "country" in null_params
                     or "date_from" in null_params
@@ -77,13 +76,16 @@ async def process_webhook_selection(payload: dict, pool):
                     or "nights_to" in null_params
                     or "adults" in null_params
                 ):
+                    logger.error(f"Didn't receive necessary params: {null_params_string}.")
                     raise UnprocessableEntityError("Unprocessable Entity")
 
                 if "regions" in null_params:
                     params_not_found["regions"] = params.get("regions")
+                    logger.warning(f"Couldn't find region: {params.get('regions')} in dict.")
 
                 if "subregions" in null_params:
                     params_not_found["subregions"] = params.get("subregions")
+                    logger.warning(f"Couldn't find region: {params.get('subregions')} in dict.")
 
             try:
                 selection, hotel_list = await tourvisor_manager.search_tours(session=session_manager.session,
