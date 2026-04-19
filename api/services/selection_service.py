@@ -12,6 +12,8 @@ async def process_webhook_selection(payload: dict, pool):
     text = update.get("text")
 
     try:
+        params_not_found = {}
+
         messages_main = chatgpt_manager.build_messages([{"role": "user", "text": text}], "main")
         cgpt_response_data_main = await chatgpt_manager.send_request(session=session_manager.session,
                                                                      messages=messages_main)
@@ -54,21 +56,34 @@ async def process_webhook_selection(payload: dict, pool):
                     "NULL" in params_processed["api_params"].values()
                     or None in params_processed["api_params"].values()
             ):
-                null_params = set()
+                null_params = {}
                 params_in_russian = tourvisor_manager.params_in_russian_dict
                 for param_name, param_value in params_processed["api_params"].items():
                     if param_value == "NULL" or param_value is None:
-                        # might need to add check for None only as only it is the case when no departure in dict
                         if param_name == "departure":
                             logger.warning(f"No tours for given departure. Returning 200 with empty content and reason.")
                             return {"selection": None, "reason": "NO_TOURS_FROM_DEPARTURE"}
 
                         param_in_russian = params_in_russian.get(param_name)
-                        null_params.add(param_in_russian)
-                null_params_string = ", ".join(null_params)
+                        null_params[param_name] = param_in_russian
+                null_params_string = ", ".join(list(null_params.values()))
 
                 logger.error(f"Didn't receive params: {null_params_string}.")
-                raise UnprocessableEntityError("Unprocessable Entity")
+                if (
+                    "country" in null_params
+                    or "date_from" in null_params
+                    or "date_to" in null_params
+                    or "nights_from" in null_params
+                    or "nights_to" in null_params
+                    or "adults" in null_params
+                ):
+                    raise UnprocessableEntityError("Unprocessable Entity")
+
+                if "regions" in null_params:
+                    params_not_found["regions"] = params.get("regions")
+
+                if "subregions" in null_params:
+                    params_not_found["subregions"] = params.get("subregions")
 
             try:
                 selection, hotel_list = await tourvisor_manager.search_tours(session=session_manager.session,
@@ -96,7 +111,8 @@ async def process_webhook_selection(payload: dict, pool):
                     "selection": selection,
                     "params_processed": params_processed,
                     "hotel_list": hotel_list,
-                    "extended_dates": extended_dates
+                    "extended_dates": extended_dates,
+                    "params_not_found": params_not_found
                 }
 
                 loop = asyncio.get_running_loop()
@@ -122,7 +138,7 @@ async def process_webhook_selection(payload: dict, pool):
         raise e
 
     except Exception as e:
-        logger.error(f"Unexpected exception occured: {e}")
+        logger.error(f"Unexpected exception occurred: {e}")
         raise InternalServerError("Selection service internal error")
 
 
@@ -131,14 +147,21 @@ def process_webhook_selection_link(selection_data: dict):
     params_processed = selection_data.get("params_processed")
     hotel_list = selection_data.get("hotel_list")
     extended_dates = selection_data.get("extended_dates")
+    params_not_found = selection_data.get("params_not_found")
 
     logger.info("Trying to create link")
     try:
         selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
+        selection_start = ""
+        if params_not_found.get("regions"):
+            selection_start += f"Конкретно в регион {params_processed.get('regions')}, к сожалению, нет рейсов, поэтому я предварительно подобрала для Вас туры в рамках всего направления.\n"
+        elif params_not_found.get("subregions"):
+            selection_start += f"Конкретно в регион {params_processed.get('subregions')}, к сожалению, нет рейсов, поэтому я предварительно подобрала для Вас туры в рамках всего направления.\n"
+
         if extended_dates:
-            selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты.\nВот подборка туров по вашему запросу с описанием отелей: {selection_link}\nНиже для удобства дублирую текстом:\n"
+            selection_start += f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты.\nВот подборка туров по вашему запросу с описанием отелей: {selection_link}\nНиже для удобства дублирую текстом:\n"
         else:
-            selection_start = f"Вот подборка туров по вашему запросу с описанием отелей: {selection_link}\nНиже для удобства дублирую текстом:\n"
+            selection_start += f"Вот подборка туров по вашему запросу с описанием отелей: {selection_link}\nНиже для удобства дублирую текстом:\n"
 
         selection = selection_start + selection
         logger.info(f"Created link successfully: {selection_link}")
