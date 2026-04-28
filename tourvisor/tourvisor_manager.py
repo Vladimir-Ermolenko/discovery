@@ -1,10 +1,9 @@
 import asyncio
 import random
 import time
-import requests
 import json
 
-from typing import Any
+from typing import Any, Optional
 from pathlib import Path
 from datetime import datetime, timedelta
 from collections import defaultdict
@@ -22,8 +21,19 @@ from aiohttp.client_exceptions import ClientError
 
 from utils.date_helper import fix_date_string_ddmmyyyy
 
+
 class TourvisorManager:
-    def __init__(self, search_url, result_url, login, password, web_search_url, web_login, web_password, dict_rel_path):
+    def __init__(
+        self,
+        search_url,
+        result_url,
+        login,
+        password,
+        web_search_url,
+        web_login,
+        web_password,
+        dict_rel_path,
+    ):
         self.dict_path = Path(__file__).parent.parent.joinpath(dict_rel_path)
 
         self.departure_dict = {}
@@ -47,49 +57,75 @@ class TourvisorManager:
         self.web_password = web_password
         self.driver = None
 
-    def get_request_params(self, params: dict[str, Any], services: dict[str, str]=None):
-        params_processed = {
+    def get_request_params(
+        self, params: dict[str, Any], services: Optional[dict[str, str]] = None
+    ):
+        params_processed: dict[str, dict[str, Any]] = {
             "api_params": {},
-            "web_params": {}
+            "web_params": {},
         }
-        params_processed["api_params"]["departure"] = self.departure_dict.get(params.get("departure").lower())
         departure = params.get("departure")
-        if departure.lower() in ("санкт-петербург", "санкт петербург"):
-            departure = "С.Петербург"
-        elif departure.lower() == "нижний новгород":
-            departure = "Н.Новгород"
-        elif departure.lower() in ("петропавловск-камчатский", "петропавловск камчатский"):
-            departure = "П.Камчатский"
-        elif departure.lower() in ("южно-сахалинск", "южно сахалинск"):
-            departure = "Ю.Сахалинск"
-        elif departure.lower() == "минеральные воды":
-            departure = "Мин.Воды"
+        if departure:
+            params_processed["api_params"]["departure"] = self.departure_dict.get(
+                departure.lower()
+            )
+            if departure.lower() in ("санкт-петербург", "санкт петербург"):
+                departure = "С.Петербург"
+            elif departure.lower() == "нижний новгород":
+                departure = "Н.Новгород"
+            elif departure.lower() in (
+                "петропавловск-камчатский",
+                "петропавловск камчатский",
+            ):
+                departure = "П.Камчатский"
+            elif departure.lower() in ("южно-сахалинск", "южно сахалинск"):
+                departure = "Ю.Сахалинск"
+            elif departure and departure.lower() == "минеральные воды":
+                departure = "Мин.Воды"
+        else:
+            params_processed["api_params"]["departure"] = None
+
         params_processed["web_params"]["departure"] = departure
 
-        params_processed["api_params"]["country"] = self.country_dict.get(params.get("country").lower())
-        params_processed["web_params"]["country"] = params.get("country")
+        country = params.get("country")
+        if country:
+            params_processed["api_params"]["country"] = self.country_dict.get(
+                country.lower()
+            )
+        params_processed["web_params"]["country"] = country
 
-        region_value = params.get("regions") # region value may be 0 if not found in the request
-        if region_value != 0 and region_value != "0":
+        region_value = params.get(
+            "regions"
+        )  # region value may be 0 if not found in the request
+        if region_value and region_value != 0 and region_value != "0":
             region_code = self.region_dict.get(region_value.lower())
             params_processed["api_params"]["regions"] = region_code
-            if region_code: # meaning if we found it in dictionary. If we didn't we will still search tours so – leave it as 0
+            if region_code:  # meaning if we found it in dictionary. If we didn't we will still search tours so – leave it as 0
                 if region_value.lower() == "шарм эль шейх":
                     region_value = "Шарм-Эль-Шейх"
                 params_processed["web_params"]["regions"] = region_value
             else:
                 params_processed["web_params"]["regions"] = 0
-        else:
+        elif region_value:
             params_processed["api_params"]["regions"] = int(region_value)
             params_processed["web_params"]["regions"] = int(region_value)
+        else:
+            params_processed["api_params"]["regions"] = None
+            params_processed["web_params"]["regions"] = None
 
         # there are cases when gpt gets region as subregion
-        subregion_value = params.get("subregions")  # subregion value is not used in web selection now as we can filter the needed info by hotels
-        if subregion_value != 0 and subregion_value != "0":
+        subregion_value = params.get(
+            "subregions"
+        )  # subregion value is not used in web selection now as we can filter the needed info by hotels
+        if subregion_value and subregion_value != 0 and subregion_value != "0":
             subregion = self.subregion_dict.get(subregion_value.lower())
             if subregion is None:
                 region = self.region_dict.get(subregion_value.lower())
-                if region is not None and params_processed["api_params"]["regions"] == 0 and params_processed["web_params"]["regions"] == 0:
+                if (
+                    region is not None
+                    and params_processed["api_params"]["regions"] == 0
+                    and params_processed["web_params"]["regions"] == 0
+                ):
                     params_processed["api_params"]["regions"] = region
                     params_processed["web_params"]["regions"] = subregion_value
                     params_processed["api_params"]["subregions"] = 0
@@ -97,19 +133,23 @@ class TourvisorManager:
             else:
                 params_processed["api_params"]["subregions"] = subregion
                 params_processed["web_params"]["subregions"] = subregion_value
-        else:
+        elif subregion_value:
             params_processed["api_params"]["subregions"] = int(subregion_value)
             params_processed["web_params"]["subregions"] = int(subregion_value)
+        else:
+            params_processed["api_params"]["subregions"] = None
+            params_processed["web_params"]["subregions"] = None
 
-        try:
-            date_from = fix_date_string_ddmmyyyy(params.get("date_from"))
-            date_to = fix_date_string_ddmmyyyy(params.get("date_to"))
-        except ValueError:
+        date_from = params.get("date_from")
+        date_to = params.get("date_to")
+        if date_from and date_to:
+            date_from = fix_date_string_ddmmyyyy(date_from)
+            date_to = fix_date_string_ddmmyyyy(date_to)
+        else:
             date_from = None
             date_to = None
         params_processed["api_params"]["date_from"] = date_from
         params_processed["web_params"]["date_from"] = date_from
-
         params_processed["api_params"]["date_to"] = date_to
         params_processed["web_params"]["date_to"] = date_to
 
@@ -136,23 +176,32 @@ class TourvisorManager:
         params_processed["web_params"]["stars"] = params.get("stars")
 
         meal_value = params.get("meal")
-        if meal_value != 0 and meal_value != "0":
-            params_processed["api_params"]["meal"] = self.meal_dict.get(meal_value.lower())
-            params_processed["web_params"]["meal"] = self.meal_web_dict.get(meal_value.lower())
-        else:
+        if meal_value and meal_value != 0 and meal_value != "0":
+            params_processed["api_params"]["meal"] = self.meal_dict.get(
+                meal_value.lower()
+            )
+            params_processed["web_params"]["meal"] = self.meal_web_dict.get(
+                meal_value.lower()
+            )
+        elif meal_value:
             params_processed["api_params"]["meal"] = int(meal_value)
             params_processed["web_params"]["meal"] = int(meal_value)
+        else:
+            params_processed["api_params"]["meal"] = None
+            params_processed["web_params"]["meal"] = None
 
-        try:
-            min_budget_value = int(params.get("min_budget"))
-        except ValueError:
+        min_budget = params.get("min_budget")
+        if isinstance(min_budget, str):
+            min_budget_value = int(min_budget)
+        else:
             min_budget_value = 0
         params_processed["api_params"]["min_budget"] = min_budget_value
         params_processed["web_params"]["min_budget"] = min_budget_value
 
-        try:
-            max_budget_value = int(params.get("max_budget"))
-        except ValueError:
+        max_budget = params.get("max_budget")
+        if isinstance(max_budget, str):
+            max_budget_value = int(max_budget)
+        else:
             max_budget_value = 0
         params_processed["api_params"]["max_budget"] = max_budget_value
         params_processed["web_params"]["max_budget"] = max_budget_value
@@ -166,9 +215,10 @@ class TourvisorManager:
             params_processed["api_params"]["services"] = ",".join(services_list_api)
             params_processed["web_params"]["services"] = services_list_web
 
-        try:
-            cheapest = int(params.get("cheapest"))
-        except ValueError:
+        cheapest = params.get("cheapest")
+        if isinstance(cheapest, str):
+            cheapest = int(cheapest)
+        else:
             cheapest = 0
         params_processed["api_params"]["cheapest"] = cheapest
         params_processed["web_params"]["cheapest"] = cheapest
@@ -191,7 +241,7 @@ class TourvisorManager:
             "adults": params.get("adults"),
             "rating": 4,
             "hideregular": 1,
-            "format": "json"
+            "format": "json",
         }
         regions = params.get("regions")
         if regions:
@@ -200,26 +250,36 @@ class TourvisorManager:
         if subregions:
             params_request["subregions"] = subregions
         min_budget = params.get("min_budget")
-        if int(min_budget) > 0:
-            params_request["pricefrom"] = min_budget
+        if isinstance(min_budget, int | float | str):
+            if int(min_budget) > 0:
+                params_request["pricefrom"] = int(min_budget)
         max_budget = params.get("max_budget")
-        if int(max_budget) > 0:
-            params_request["priceto"] = round(max_budget * 1.15)
+        if isinstance(max_budget, int | float | str):
+            max_budget = int(max_budget)
+            if max_budget > 0:
+                params_request["priceto"] = round(max_budget * 1.15)
+        else:
+            max_budget = 0
         child = params.get("child")
-        if int(child) > 0:
-            params_request["child"] = child
+        if isinstance(child, int | float | str):
+            if int(child) > 0:
+                params_request["child"] = child
         child_age_1 = params.get("child_age_1")
-        if int(child_age_1) > 0:
-            params_request["childage1"] = child_age_1
+        if isinstance(child_age_1, int | float | str):
+            if int(child_age_1) > 0:
+                params_request["childage1"] = child_age_1
         child_age_2 = params.get("child_age_2")
-        if int(child_age_2) > 0:
-            params_request["childage2"] = child_age_2
+        if isinstance(child_age_2, int | float | str):
+            if int(child_age_2) > 0:
+                params_request["childage2"] = child_age_2
         child_age_3 = params.get("child_age_3")
-        if int(child_age_3) > 0:
-            params_request["childage3"] = child_age_3
+        if isinstance(child_age_3, int | float | str):
+            if int(child_age_3) > 0:
+                params_request["childage3"] = child_age_3
         stars = params.get("stars")
-        if int(stars) > 0:
-            params_request["stars"] = stars
+        if isinstance(stars, int | float | str):
+            if int(stars) > 0:
+                params_request["stars"] = stars
         meal = params.get("meal")
         if meal:
             params_request["meal"] = meal
@@ -227,14 +287,18 @@ class TourvisorManager:
         if services:
             params_request["services"] = services
         cheapest = params.get("cheapest")
+        if isinstance(cheapest, int | float | str):
+            cheapest = int(cheapest)
+        else:
+            cheapest = 0
 
         tries = 5
         while tries > 0:
             try:
                 async with session.get(
-                        self.search_url,
-                        params=params_request,
-                        timeout=ClientTimeout(total=10),
+                    self.search_url,
+                    params=params_request,
+                    timeout=ClientTimeout(total=10),
                 ) as resp:
                     if resp.status == 204:
                         return None, None
@@ -249,16 +313,16 @@ class TourvisorManager:
                     "authpass": self.password,
                     "requestid": request_id,
                     "type": "status",
-                    "format": "json"
+                    "format": "json",
                 }
 
                 progress = 0
                 status = defaultdict(int)
                 while progress < 100:
                     async with session.get(
-                            self.result_url,
-                            params=params_result,
-                            timeout=ClientTimeout(total=10),
+                        self.result_url,
+                        params=params_result,
+                        timeout=ClientTimeout(total=10),
                     ) as resp:
                         resp.raise_for_status()
                         result_data = await resp.json()
@@ -280,9 +344,9 @@ class TourvisorManager:
                 params_result["onpage"] = hotels_found
 
                 async with session.get(
-                        self.result_url,
-                        params=params_result,
-                        timeout=ClientTimeout(total=10),
+                    self.result_url,
+                    params=params_result,
+                    timeout=ClientTimeout(total=10),
                 ) as resp:
                     resp.raise_for_status()
                     search_result = await resp.json()
@@ -290,8 +354,8 @@ class TourvisorManager:
                 selection, hotel_list = self.create_selection(
                     search_result,
                     hotels_found,
-                    params.get("max_budget"),
-                    params.get("cheapest"),
+                    max_budget,
+                    cheapest,
                 )
 
                 return selection, hotel_list
@@ -347,7 +411,7 @@ class TourvisorManager:
                 hotel_name=hotel["hotelname"],
                 hotel_stars=hotel["hotelstars"],
                 meal_russian=hotel["tours"]["tour"][0]["mealrussian"],
-                price=hotel["tours"]["tour"][0]["price"]
+                price=hotel["tours"]["tour"][0]["price"],
             )
             hotel_list.append(hotel["hotelname"])
 
@@ -360,13 +424,13 @@ class TourvisorManager:
 
     def get_selection_link(self, params, hotels):
         chrome_options = Options()
-        # selenium_dir = "/Users/voverm/PycharmProjects/discovery/selenium"
-        selenium_dir = "/root/discovery/selenium"
+        selenium_dir = "/Users/voverm/vscode_projects/discovery/selenium"
+        # selenium_dir = "/root/discovery/selenium"
         chrome_options.add_argument(f"user-data-dir={selenium_dir}")
-        chrome_options.add_argument("--headless=new")  # or just "--headless"
-        chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
-        chrome_options.add_argument("--no-sandbox")
-        chrome_options.add_argument("--disable-dev-shm-usage")
+        # chrome_options.add_argument("--headless=new")  # or just "--headless"
+        # chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
+        # chrome_options.add_argument("--no-sandbox")
+        # chrome_options.add_argument("--disable-dev-shm-usage")
         if self.driver:
             self.driver.quit()
         self.driver = webdriver.Chrome(options=chrome_options)
@@ -375,9 +439,9 @@ class TourvisorManager:
         date_to = params.get("date_to")
         today = datetime.today().date()
         if datetime.strptime(date_from, "%d.%m.%Y").date() < today:
-            date_from = datetime.strftime(today, "%d.%m.%Y")
+            date_from = today.strftime("%d.%m.%Y")
         if datetime.strptime(date_to, "%d.%m.%Y").date() < today:
-            date_to = datetime.strftime(today, "%d.%m.%Y")
+            date_to = today.strftime("%d.%m.%Y")
         departure = params.get("departure")
         country = params.get("country")
         nights_from = params.get("nights_from")
@@ -397,15 +461,21 @@ class TourvisorManager:
         self.driver.set_page_load_timeout(30)
         self.driver.get(self.web_search_url)
         if self.driver.current_url != "https://pro.tourvisor.ru/search":
-            email_input = wait.until(EC.presence_of_element_located((By.XPATH, "//input[@type='email']")))
+            email_input = wait.until(
+                EC.presence_of_element_located((By.XPATH, "//input[@type='email']"))
+            )
             email_input.click()
             email_input.send_keys(self.web_login)
-            password_input = wait.until(EC.presence_of_element_located((By.XPATH, "//input[@type='password']")))
+            password_input = wait.until(
+                EC.presence_of_element_located((By.XPATH, "//input[@type='password']"))
+            )
             password_input.click()
             password_input.send_keys(self.web_password)
             password_input.send_keys(Keys.ENTER)
 
-        departure_filter_button = wait.until(EC.element_to_be_clickable((By.CLASS_NAME, "TVDepartureFilter")))
+        departure_filter_button = wait.until(
+            EC.element_to_be_clickable((By.CLASS_NAME, "TVDepartureFilter"))
+        )
         departure_filter_button.click()
 
         wait.until(
@@ -414,29 +484,34 @@ class TourvisorManager:
             )
         )
         departure_exact_button = wait.until(
-            EC.element_to_be_clickable((
-                By.XPATH,
-                f"//div[contains(@class,'TVDepartureSelectTooltip')]"
-                f"//div[contains(@class,'TVDepartureTableControl')]"
-                f"//*[contains(text(), '{departure}')]"
-            ))
+            EC.element_to_be_clickable(
+                (
+                    By.XPATH,
+                    f"//div[contains(@class,'TVDepartureSelectTooltip')]"
+                    f"//div[contains(@class,'TVDepartureTableControl')]"
+                    f"//*[contains(text(), '{departure}')]",
+                )
+            )
         )
         departure_exact_button.click()
         time.sleep(0.3)
 
-        country_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVCountryFilter")))
+        country_filter_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVCountryFilter"))
+        )
         country_filter_button.click()
         try:
             countries_list_container = wait.until(
                 EC.presence_of_element_located(
-                    (By.CSS_SELECTOR, "div.TVCountryAirportList")))
+                    (By.CSS_SELECTOR, "div.TVCountryAirportList")
+                )
+            )
             country_item = countries_list_container.find_element(
-                By.XPATH,
-                f".//*[normalize-space()='{country}']"
+                By.XPATH, f".//*[normalize-space()='{country}']"
             )
             self.driver.execute_script(
                 "arguments[0].scrollIntoView({block:'center', inline:'nearest'});",
-                country_item
+                country_item,
             )
             wait.until(EC.element_to_be_clickable(country_item))
             country_item.click()
@@ -451,7 +526,9 @@ class TourvisorManager:
                 "Clicker died by timeout while trying to find the chosen country."
             ) from original_exc
 
-        dates_filter_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVFlyDatesFilter")))
+        dates_filter_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVFlyDatesFilter"))
+        )
         dates_filter_button.click()
 
         date_from_object = datetime.strptime(date_from, "%d.%m.%Y").date()
@@ -463,19 +540,27 @@ class TourvisorManager:
             visible_months.extend(current_state)
 
             next_month_button = wait.until(
-                EC.presence_of_element_located((By.CLASS_NAME, "TVCalendarSliderViewRightButton")))
+                EC.presence_of_element_located(
+                    (By.CLASS_NAME, "TVCalendarSliderViewRightButton")
+                )
+            )
             next_month_button.click()
 
-            wait.until(
-                lambda d: self.get_visible_months(wait) != current_state
-            )
+            wait.until(lambda d: self.get_visible_months(wait) != current_state)
             time.sleep(0.3)
 
         date_from_day = date_from_object.day
-        date_from_calendar = wait.until(EC.visibility_of_element_located((
-            By.XPATH, f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_from_month_russian}')]]"
-        )))
-        date_from_calendar.find_element(By.XPATH, f".//t-td[@data-value={date_from_day}]").click()
+        date_from_calendar = wait.until(
+            EC.visibility_of_element_located(
+                (
+                    By.XPATH,
+                    f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_from_month_russian}')]]",
+                )
+            )
+        )
+        date_from_calendar.find_element(
+            By.XPATH, f".//t-td[@data-value={date_from_day}]"
+        ).click()
         time.sleep(0.3)
 
         date_to_object = datetime.strptime(date_to, "%d.%m.%Y").date()
@@ -486,33 +571,51 @@ class TourvisorManager:
             visible_months.extend(current_state)
 
             next_month_button = wait.until(
-                EC.presence_of_element_located((By.CLASS_NAME, "TVCalendarSliderViewRightButton")))
+                EC.presence_of_element_located(
+                    (By.CLASS_NAME, "TVCalendarSliderViewRightButton")
+                )
+            )
             next_month_button.click()
 
-            wait.until(
-                lambda d: self.get_visible_months(wait) != current_state
-            )
+            wait.until(lambda d: self.get_visible_months(wait) != current_state)
             time.sleep(0.3)
 
         date_to_day = date_to_object.day
-        date_to_calendar = wait.until(EC.visibility_of_element_located((
-            By.XPATH, f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_to_month_russian}')]]"
-        )))
-        date_to_calendar.find_element(By.XPATH, f".//t-td[@data-value={date_to_day}]").click()
+        date_to_calendar = wait.until(
+            EC.visibility_of_element_located(
+                (
+                    By.XPATH,
+                    f"//div[@class='TVCalendarSheetControl'][.//div[contains(text(), '{date_to_month_russian}')]]",
+                )
+            )
+        )
+        date_to_calendar.find_element(
+            By.XPATH, f".//t-td[@data-value={date_to_day}]"
+        ).click()
         time.sleep(0.3)
 
-        nights_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVNightsFilter")))
+        nights_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVNightsFilter"))
+        )
         nights_button.click()
         time.sleep(0.3)
-        nights_from_button = wait.until(EC.element_to_be_clickable((
-            By.XPATH,
-            f"//div[contains(@class, 'TVRangeTableCell')]//div[@class='TVRangeCellLabel' and text()='{nights_from}']/.."
-        )))
+        nights_from_button = wait.until(
+            EC.element_to_be_clickable(
+                (
+                    By.XPATH,
+                    f"//div[contains(@class, 'TVRangeTableCell')]//div[@class='TVRangeCellLabel' and text()='{nights_from}']/..",
+                )
+            )
+        )
         nights_from_button.click()
-        nights_to_button = wait.until(EC.element_to_be_clickable((
-            By.XPATH,
-            f"//div[contains(@class, 'TVRangeTableCell')]//div[@class='TVRangeCellLabel' and text()='{nights_to}']/.."
-        )))
+        nights_to_button = wait.until(
+            EC.element_to_be_clickable(
+                (
+                    By.XPATH,
+                    f"//div[contains(@class, 'TVRangeTableCell')]//div[@class='TVRangeCellLabel' and text()='{nights_to}']/..",
+                )
+            )
+        )
         nights_to_button.click()
 
         children_age = []
@@ -523,86 +626,120 @@ class TourvisorManager:
         if int(child_age_3) > 0:
             children_age.append(int(child_age_3))
 
-        tourists_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVTouristsFilter")))
+        tourists_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVTouristsFilter"))
+        )
         tourists_button.click()
-        minus_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVTouristContentMinus")))
+        minus_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVTouristContentMinus"))
+        )
         minus_button.click()
-        plus_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVTouristContentPlus")))
+        plus_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVTouristContentPlus"))
+        )
         for _ in range(int(adults) - 1):
             plus_button.click()
 
-        add_kid_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVTouristDynamic")))
+        add_kid_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVTouristDynamic"))
+        )
         for child_age in children_age:
             if child_age < 2:
-                child_age = 'до 2'
+                child_age = "до 2"
             add_kid_button.click()
-            age_button = wait.until(EC.element_to_be_clickable((
-                By.XPATH,
-                f"//div[@class='TVSelectChildAgeValue' and text()='{child_age}']/.."
-            )))
+            age_button = wait.until(
+                EC.element_to_be_clickable(
+                    (
+                        By.XPATH,
+                        f"//div[@class='TVSelectChildAgeValue' and text()='{child_age}']/..",
+                    )
+                )
+            )
             age_button.click()
             time.sleep(0.5)
-        submit_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVTouristsSelectTooltipSubmit")))
+        submit_button = wait.until(
+            EC.presence_of_element_located(
+                (By.CLASS_NAME, "TVTouristsSelectTooltipSubmit")
+            )
+        )
         submit_button.click()
 
         if int(stars) > 0:
-            stars_container = wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVStarsSelect")))
-            star_items = stars_container.find_elements(By.CSS_SELECTOR, "div.TVStarsSelectItem")
+            stars_container = wait.until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVStarsSelect"))
+            )
+            star_items = stars_container.find_elements(
+                By.CSS_SELECTOR, "div.TVStarsSelectItem"
+            )
             star_items[int(stars) - 1].click()
 
         if meal != 0:
-            meal_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVMealFilter")))
+            meal_button = wait.until(
+                EC.presence_of_element_located((By.CLASS_NAME, "TVMealFilter"))
+            )
             meal_button.click()
-            radio_blocks = self.driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
+            radio_blocks = self.driver.find_elements(By.CSS_SELECTOR, ".TVInputRadio")
             for radio in radio_blocks:
-                if radio.text.split(' ')[0] == meal:
+                if radio.text.split(" ")[0] == meal:
                     radio.click()
                     break
 
         rating = "4"
-        rating_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVHotelRatingFilter")))
+        rating_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVHotelRatingFilter"))
+        )
         rating_button.click()
-        radio_blocks = self.driver.find_elements(By.CSS_SELECTOR, '.TVInputRadio')
+        radio_blocks = self.driver.find_elements(By.CSS_SELECTOR, ".TVInputRadio")
         for radio in radio_blocks:
-            if radio.text.split(',')[0] == rating:
+            if radio.text.split(",")[0] == rating:
                 radio.click()
                 break
 
         if services:
             service_categories = ["Пляж и расположение", "В отеле", "В номере", "Детям"]
-            services_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVAdvancedFilters")))
+            services_button = wait.until(
+                EC.presence_of_element_located((By.CLASS_NAME, "TVAdvancedFilters"))
+            )
             services_button.click()
             for service_category in service_categories:
                 section_title = wait.until(
-                    EC.presence_of_element_located((
-                        By.XPATH,
-                        f"//t-span[contains(@class,'TVAdvancedFiltersListSectionTitle') and normalize-space()='{service_category}']"
-                    ))
+                    EC.presence_of_element_located(
+                        (
+                            By.XPATH,
+                            f"//t-span[contains(@class,'TVAdvancedFiltersListSectionTitle') and normalize-space()='{service_category}']",
+                        )
+                    )
                 )
                 section_title.click()
                 time.sleep(0.3)
 
             for service in services:
                 service_button = wait.until(
-                    EC.element_to_be_clickable((
-                        By.XPATH,
-                        f"//div[contains(@class,'TVCheckBox') and normalize-space()='{service}']"
-                    ))
+                    EC.element_to_be_clickable(
+                        (
+                            By.XPATH,
+                            f"//div[contains(@class,'TVCheckBox') and normalize-space()='{service}']",
+                        )
+                    )
                 )
                 service_button.click()
                 time.sleep(0.3)
 
             select_button = wait.until(
-                EC.element_to_be_clickable((
-                    By.XPATH,
-                    "//div[contains(@class,'TVAdvancedFiltersSelectModalSelectButton')]"
-                    "//div[contains(@class,'TVButtonControl') and normalize-space()='Выбрать']"
-                ))
+                EC.element_to_be_clickable(
+                    (
+                        By.XPATH,
+                        "//div[contains(@class,'TVAdvancedFiltersSelectModalSelectButton')]"
+                        "//div[contains(@class,'TVButtonControl') and normalize-space()='Выбрать']",
+                    )
+                )
             )
             select_button.click()
 
         if regions != 0:
-            checkboxes = self.driver.find_elements(By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M")
+            checkboxes = self.driver.find_elements(
+                By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M"
+            )
             for checkbox in checkboxes:
                 if checkbox.text.strip() == regions:
                     checkbox.click()
@@ -611,13 +748,19 @@ class TourvisorManager:
                 raise NoSuchElementException(f"Region {regions} not found.")
 
         hotel_list_container = wait.until(
-                EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVHotelList")))
+            EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVHotelList"))
+        )
         previous_height = 0
         while True:
-            self.driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", hotel_list_container)
+            self.driver.execute_script(
+                "arguments[0].scrollTop = arguments[0].scrollHeight",
+                hotel_list_container,
+            )
             time.sleep(0.5)
 
-            hotels_object_list = hotel_list_container.find_elements(By.CSS_SELECTOR, "div.TVCheckBox")
+            hotels_object_list = hotel_list_container.find_elements(
+                By.CSS_SELECTOR, "div.TVCheckBox"
+            )
             current_height = len(hotels_object_list)
 
             if current_height == previous_height:
@@ -629,23 +772,40 @@ class TourvisorManager:
             if any(hotel_name.startswith(hotel) for hotel in hotels):
                 hotel_object.click()
 
-        budget_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVBudgetFilter")))
+        budget_button = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "TVBudgetFilter"))
+        )
         budget_button.click()
 
         min_budget_input = wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, "input.TVTourBudgetMinPriceInput")))
+            EC.presence_of_element_located(
+                (By.CSS_SELECTOR, "input.TVTourBudgetMinPriceInput")
+            )
+        )
         min_budget_input.clear()
         min_budget_input.send_keys(str(min_budget))
 
         max_budget_input = wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, "input.TVTourBudgetMaxPriceInput")))
+            EC.presence_of_element_located(
+                (By.CSS_SELECTOR, "input.TVTourBudgetMaxPriceInput")
+            )
+        )
         max_budget_input.clear()
         max_budget_input.send_keys(str(max_budget))
-        submit_button = wait.until(EC.presence_of_element_located((By.CLASS_NAME, "TVBudgetSelectTooltipSubmit")))
+        submit_button = wait.until(
+            EC.presence_of_element_located(
+                (By.CLASS_NAME, "TVBudgetSelectTooltipSubmit")
+            )
+        )
         submit_button.click()
 
         find_button = wait.until(
-            EC.element_to_be_clickable((By.XPATH, '//div[contains(@class, "TVSearchButton") and text()="Найти туры"]'))
+            EC.element_to_be_clickable(
+                (
+                    By.XPATH,
+                    '//div[contains(@class, "TVSearchButton") and text()="Найти туры"]',
+                )
+            )
         )
         find_button.click()
 
@@ -653,27 +813,40 @@ class TourvisorManager:
             EC.invisibility_of_element_located((By.CLASS_NAME, "TVProgressBar"))
         )
 
-        tours = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[:len(hotels)]
+        tours = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[
+            : len(hotels)
+        ]
         for tour in tours:
             try:
-                expand_button = tour.find_element(By.CLASS_NAME, "TVResultItemPriceValueArrow")
+                expand_button = tour.find_element(
+                    By.CLASS_NAME, "TVResultItemPriceValueArrow"
+                )
                 expand_button.click()
                 time.sleep(random.uniform(1.2, 1.7))
 
-                cart_button = tour.find_element(By.CSS_SELECTOR,
-                                                ".TVTourResultItemCart[title='Добавить тур в подборку'] .TVAddCartButton")
+                cart_button = tour.find_element(
+                    By.CSS_SELECTOR,
+                    ".TVTourResultItemCart[title='Добавить тур в подборку'] .tv-button",
+                )
                 cart_button.click()
                 time.sleep(random.uniform(1.2, 1.7))
             except NoSuchElementException:
                 continue
 
         selection_button = wait.until(
-            EC.element_to_be_clickable((By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")))
+            EC.element_to_be_clickable(
+                (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
+            )
+        )
         selection_button.click()
 
-        cart_id = WebDriverWait(self.driver, 10).until(
-            EC.presence_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
-        ).text
+        cart_id = (
+            WebDriverWait(self.driver, 10)
+            .until(
+                EC.presence_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
+            )
+            .text
+        )
         selection_link = "https://dscv.ru/" + "#tvcartid=" + cart_id
 
         self.driver.execute_script("""
@@ -693,10 +866,9 @@ class TourvisorManager:
         self.driver.execute_script("window.scrollTo(0, 0);")
 
         new_selection_button = WebDriverWait(self.driver, 10).until(
-            EC.element_to_be_clickable((
-                By.XPATH,
-                "//button[.//div[normalize-space()='Новая подборка']]"
-            ))
+            EC.element_to_be_clickable(
+                (By.XPATH, "//button[.//div[normalize-space()='Новая подборка']]")
+            )
         )
         new_selection_button.click()
 
@@ -704,10 +876,12 @@ class TourvisorManager:
             EC.visibility_of_element_located((By.CLASS_NAME, "TVActionsModal"))
         )
         start_new_selection_button = WebDriverWait(actions_control, 10).until(
-            EC.element_to_be_clickable((
-                By.XPATH,
-                "//div[contains(@class,'TVActionsButton') and normalize-space()='Начать новую подборку']"
-            ))
+            EC.element_to_be_clickable(
+                (
+                    By.XPATH,
+                    "//div[contains(@class,'TVActionsButton') and normalize-space()='Начать новую подборку']",
+                )
+            )
         )
         start_new_selection_button.click()
 
@@ -726,54 +900,86 @@ class TourvisorManager:
 
     @staticmethod
     def add_days(date: str, number_of_days: int):
-        new_date = datetime.strftime(datetime.strptime(date, "%d.%m.%Y").date() + timedelta(days=number_of_days),
-                                     "%d.%m.%Y")
-        return  new_date
+        new_date = (
+            datetime.strptime(date, "%d.%m.%Y").date() + timedelta(days=number_of_days)
+        ).strftime("%d.%m.%Y")
+        return new_date
 
     @staticmethod
     def subtract_days(date: str, number_of_days: int):
-        new_date = datetime.strptime(date, "%d.%m.%Y").date() - timedelta(days=number_of_days)
+        new_date = datetime.strptime(date, "%d.%m.%Y").date() - timedelta(
+            days=number_of_days
+        )
 
         if new_date < datetime.today().date():
             new_date = datetime.today().date()
 
-        return datetime.strftime(new_date, "%d.%m.%Y")
+        return new_date.strftime("%d.%m.%Y")
 
 
-# if __name__ == '__main__':
-#     async def main():
-#         from utils.config_reader import ConfigReader
-#         from api.core.dependencies import session_manager
-#
-#         await session_manager.init_session()
-#
-#         config = ConfigReader(config_rel_path="api/core/config.yaml").get_config()
-#         tourvisor_manager = TourvisorManager(
-#             search_url=config.get("TOURVISOR_SEARCH_URL"),
-#             result_url=config.get("TOURVISOR_RESULT_URL"),
-#             login=config.get("TOURVISOR_LOGIN"),
-#             password=config.get("TOURVISOR_PASSWORD"),
-#             web_search_url=config.get("TOURVISOR_WEB_SEARCH_URL"),
-#             web_login=config.get("TOURVISOR_WEB_LOGIN"),
-#             web_password=config.get("TOURVISOR_WEB_PASSWORD"),
-#             dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH")
-#         )
-#
-#         # params_processed = {"api_params": {'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}}
-#         # selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
-#         # if selection is None:
-#         #     new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
-#         #     new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
-#         #     params_processed["api_params"]["date_from"] = new_date_from
-#         #     params_processed["api_params"]["date_to"] = new_date_to
-#         #     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
-#         #
-#         #     if selection is None:
-#         #         print(f"Couldn't find selection for {params_processed}. Returning 204.")
-#
-#         results = await tourvisor_manager.search_tours(session=session_manager.session, params={'departure': '9', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '10.04.2026', 'date_to': '15.04.2026', 'nights_from': '10', 'nights_to': '15', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
-#         # results = tourvisor_manager.search_tours({'departure': '1', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'services': '15', 'cheapest': 1})
-#         # link = tourvisor_manager.get_selection_link({'departure': 'Москва', 'country': 'Вьетнам', 'regions': 0, 'subregions': 0, 'date_from': '01.10.2026', 'date_to': '31.10.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}, ['HOANG HAI (GOLDEN SEA) HOTEL', 'NANG VANG (EX. THANH BINH 2)', 'BOSS HOTEL', 'SMILE'])
-#         print(results)
-#
-#     asyncio.run(main())
+if __name__ == "__main__":
+
+    async def main():
+        from utils.config_reader import ConfigReader
+        from api.core.dependencies import session_manager
+
+        await session_manager.init_session()
+
+        config = ConfigReader(config_rel_path="api/core/config.yaml").get_config()
+        tourvisor_manager = TourvisorManager(
+            search_url=config.get("TOURVISOR_SEARCH_URL"),
+            result_url=config.get("TOURVISOR_RESULT_URL"),
+            login=config.get("TOURVISOR_LOGIN"),
+            password=config.get("TOURVISOR_PASSWORD"),
+            web_search_url=config.get("TOURVISOR_WEB_SEARCH_URL"),
+            web_login=config.get("TOURVISOR_WEB_LOGIN"),
+            web_password=config.get("TOURVISOR_WEB_PASSWORD"),
+            dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH"),
+        )
+        #
+        #         # params_processed = {"api_params": {'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}}
+        #         # selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+        #         # if selection is None:
+        #         #     new_date_from = tourvisor_manager.subtract_days(params_processed["api_params"]["date_from"], 4)
+        #         #     new_date_to = tourvisor_manager.add_days(params_processed["api_params"]["date_to"], 4)
+        #         #     params_processed["api_params"]["date_from"] = new_date_from
+        #         #     params_processed["api_params"]["date_to"] = new_date_to
+        #         #     selection, hotel_list = tourvisor_manager.search_tours(params_processed["api_params"])
+        #         #
+        #         #     if selection is None:
+        #         #         print(f"Couldn't find selection for {params_processed}. Returning 204.")
+        #
+        # results = await tourvisor_manager.search_tours(session=session_manager.session, params={'departure': '9', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '10.04.2026', 'date_to': '15.04.2026', 'nights_from': '10', 'nights_to': '15', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1})
+        # results = tourvisor_manager.search_tours({'departure': '1', 'country': '2', 'regions': 0, 'subregions': 0, 'date_from': '07.02.2026', 'date_to': '15.02.2026', 'nights_from': '10', 'nights_to': '14', 'adults': '1', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'services': '15', 'cheapest': 1})
+        link = tourvisor_manager.get_selection_link(
+            {
+                "departure": "Москва",
+                "country": "Вьетнам",
+                "regions": 0,
+                "subregions": 0,
+                "date_from": "01.10.2026",
+                "date_to": "31.10.2026",
+                "nights_from": "5",
+                "nights_to": "9",
+                "adults": "2",
+                "child": "0",
+                "child_age_1": "0",
+                "child_age_2": "0",
+                "child_age_3": "0",
+                "stars": "0",
+                "meal": 0,
+                "min_budget": 0,
+                "max_budget": 0,
+                "cheapest": 1,
+            },
+            [
+                "HOANG HAI (GOLDEN SEA) HOTEL",
+                "NANG VANG (EX. THANH BINH 2)",
+                "BOSS HOTEL",
+                "SMILE",
+            ],
+        )
+        print(link)
+
+    #
+    asyncio.run(main())
