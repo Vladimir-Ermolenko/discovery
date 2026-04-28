@@ -424,13 +424,13 @@ class TourvisorManager:
 
     def get_selection_link(self, params, hotels):
         chrome_options = Options()
-        selenium_dir = "/Users/voverm/vscode_projects/discovery/selenium"
-        # selenium_dir = "/root/discovery/selenium"
+        # selenium_dir = "/Users/voverm/vscode_projects/discovery/selenium"
+        selenium_dir = "/root/discovery/selenium"
         chrome_options.add_argument(f"user-data-dir={selenium_dir}")
-        # chrome_options.add_argument("--headless=new")  # or just "--headless"
-        # chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
-        # chrome_options.add_argument("--no-sandbox")
-        # chrome_options.add_argument("--disable-dev-shm-usage")
+        chrome_options.add_argument("--headless=new")  # or just "--headless"
+        chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
+        chrome_options.add_argument("--no-sandbox")
+        chrome_options.add_argument("--disable-dev-shm-usage")
         if self.driver:
             self.driver.quit()
         self.driver = webdriver.Chrome(options=chrome_options)
