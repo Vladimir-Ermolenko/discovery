@@ -96,6 +96,7 @@ async def process_webhook_selection(payload: dict, pool):
                             return {
                                 "selection": None,
                                 "reason": "NO_TOURS_FROM_DEPARTURE",
+                                "params_processed": params_processed,
                             }
 
                         param_in_russian = params_in_russian.get(param_name)
@@ -156,7 +157,11 @@ async def process_webhook_selection(payload: dict, pool):
                         logger.warning(
                             f"Couldn't find selection for {params_processed['web_params']}. Returning 200 with empty body and reason."
                         )
-                        return {"selection": None, "reason": "NO_TOURS_FOUND"}
+                        return {
+                            "selection": None,
+                            "reason": "NO_TOURS_FOUND",
+                            "params_processed": params_processed,
+                        }
 
                 logger.info(f"Selection: {selection}")
 
