@@ -89,20 +89,34 @@ async def build_selection(request: Request, background_tasks: BackgroundTasks):
 
         selection_dict = result_store.get(job_id).get("result")
         selection = selection_dict.get("selection")
+        params_processed = selection_dict.get("params_processed")
         if selection:
             return JSONResponse(status_code=200, content=selection_dict)
         else:
             reason = selection_dict.get("reason")
             if reason == "NO_TOURS_FROM_DEPARTURE":
                 return JSONResponse(
-                    status_code=200, content={"selection": None, "reason": reason}
+                    status_code=200,
+                    content={
+                        "selection": None,
+                        "reason": reason,
+                        "params_processed": params_processed,
+                    },
                 )
             elif reason == "NO_TOURS_FOUND":
                 return JSONResponse(
-                    status_code=200, content={"selection": None, "reason": reason}
+                    status_code=200,
+                    content={
+                        "selection": None,
+                        "reason": reason,
+                        "params_processed": params_processed,
+                    },
                 )
             else:
-                return JSONResponse(status_code=200, content={"selection": None})
+                return JSONResponse(
+                    status_code=200,
+                    content={"selection": None, "params_processed": params_processed},
+                )
     else:
         return PlainTextResponse("Invalid request type field", status_code=422)
 
