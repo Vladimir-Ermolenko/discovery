@@ -90,7 +90,7 @@ async def build_selection(request: Request, background_tasks: BackgroundTasks):
         selection_dict = result_store.get(job_id).get("result")
         selection = selection_dict.get("selection")
         if selection:
-            return JSONResponse(status_code=200, content={"selection": selection})
+            return JSONResponse(status_code=200, content=selection_dict)
         else:
             reason = selection_dict.get("reason")
             if reason == "NO_TOURS_FROM_DEPARTURE":
