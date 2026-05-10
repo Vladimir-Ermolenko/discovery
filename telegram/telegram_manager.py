@@ -1,18 +1,38 @@
 from aiogram import Bot, Dispatcher
+from aiogram.bot.api import TelegramAPIServer
 from aiogram.types import ContentTypes as ct, Message
 
 
 class TelegramManager:
-    def __init__(self, token, webhook_url, webhook_secret):
-        self.bot = Bot(token=token)
+    def __init__(self, token, webhook_url, webhook_secret, worker_url):
+        self.bot = Bot(token=token, server=TelegramAPIServer.from_base(worker_url))
         self.dp = Dispatcher(self.bot)
         self.webhook_url = webhook_url
         self.webhook_secret = webhook_secret
         self.update_id = None
-        self.any_but_text = ct.AUDIO | ct.DOCUMENT | ct.GAME | ct.PHOTO | ct.STICKER | ct.VIDEO | ct.VIDEO_NOTE \
-                            | ct.VOICE | ct.CONTACT | ct.LOCATION | ct.VENUE | ct.POLL | ct.DICE | ct.NEW_CHAT_MEMBERS \
-                            | ct.LEFT_CHAT_MEMBER | ct.INVOICE | ct.SUCCESSFUL_PAYMENT | ct.CONNECTED_WEBSITE \
-                            | ct.MIGRATE_TO_CHAT_ID | ct.MIGRATE_FROM_CHAT_ID | ct.UNKNOWN
+        self.any_but_text = (
+            ct.AUDIO
+            | ct.DOCUMENT
+            | ct.GAME
+            | ct.PHOTO
+            | ct.STICKER
+            | ct.VIDEO
+            | ct.VIDEO_NOTE
+            | ct.VOICE
+            | ct.CONTACT
+            | ct.LOCATION
+            | ct.VENUE
+            | ct.POLL
+            | ct.DICE
+            | ct.NEW_CHAT_MEMBERS
+            | ct.LEFT_CHAT_MEMBER
+            | ct.INVOICE
+            | ct.SUCCESSFUL_PAYMENT
+            | ct.CONNECTED_WEBSITE
+            | ct.MIGRATE_TO_CHAT_ID
+            | ct.MIGRATE_FROM_CHAT_ID
+            | ct.UNKNOWN
+        )
         self.text_message = ct.TEXT
 
     def process_message_data(self, message_data: Message):
