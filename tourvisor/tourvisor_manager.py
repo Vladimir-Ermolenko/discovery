@@ -142,7 +142,7 @@ class TourvisorManager:
 
         date_from = params.get("date_from")
         date_to = params.get("date_to")
-        if date_from and date_to:
+        if date_from and date_to and date_from != "NULL" and date_to != "NULL":
             date_from = fix_date_string_ddmmyyyy(date_from)
             date_to = fix_date_string_ddmmyyyy(date_to)
         else:
