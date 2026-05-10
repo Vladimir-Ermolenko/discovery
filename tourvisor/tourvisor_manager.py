@@ -162,15 +162,49 @@ class TourvisorManager:
         params_processed["api_params"]["adults"] = params.get("adults")
         params_processed["web_params"]["adults"] = params.get("adults")
 
-        params_processed["api_params"]["child"] = params.get("child")
-        params_processed["web_params"]["child"] = params.get("child")
+        child = params.get("child")
+        if child and child != "NULL" and isinstance(child, (int, float, str)):
+            params_processed["api_params"]["child"] = int(child)
+            params_processed["web_params"]["child"] = int(child)
+        else:
+            params_processed["api_params"]["child"] = 0
+            params_processed["web_params"]["child"] = 0
 
-        params_processed["api_params"]["child_age_1"] = params.get("child_age_1")
-        params_processed["web_params"]["child_age_1"] = params.get("child_age_1")
-        params_processed["api_params"]["child_age_2"] = params.get("child_age_2")
-        params_processed["web_params"]["child_age_2"] = params.get("child_age_2")
-        params_processed["api_params"]["child_age_3"] = params.get("child_age_3")
-        params_processed["web_params"]["child_age_3"] = params.get("child_age_3")
+        child_age_1 = params.get("child_age_1")
+        if (
+            child_age_1
+            and child_age_1 != "NULL"
+            and isinstance(child_age_1, (int, float, str))
+        ):
+            params_processed["api_params"]["child_age_1"] = int(child_age_1)
+            params_processed["web_params"]["child_age_1"] = int(child_age_1)
+        else:
+            params_processed["api_params"]["child_age_1"] = 0
+            params_processed["web_params"]["child_age_1"] = 0
+
+        child_age_2 = params.get("child_age_2")
+        if (
+            child_age_2
+            and child_age_2 != "NULL"
+            and isinstance(child_age_2, (int, float, str))
+        ):
+            params_processed["api_params"]["child_age_2"] = int(child_age_2)
+            params_processed["web_params"]["child_age_2"] = int(child_age_2)
+        else:
+            params_processed["api_params"]["child_age_2"] = 0
+            params_processed["web_params"]["child_age_2"] = 0
+
+        child_age_3 = params.get("child_age_3")
+        if (
+            child_age_3
+            and child_age_3 != "NULL"
+            and isinstance(child_age_3, (int, float, str))
+        ):
+            params_processed["api_params"]["child_age_3"] = int(child_age_3)
+            params_processed["web_params"]["child_age_3"] = int(child_age_3)
+        else:
+            params_processed["api_params"]["child_age_3"] = 0
+            params_processed["web_params"]["child_age_3"] = 0
 
         params_processed["api_params"]["stars"] = params.get("stars")
         params_processed["web_params"]["stars"] = params.get("stars")
