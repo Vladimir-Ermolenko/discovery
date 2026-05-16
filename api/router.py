@@ -5,6 +5,7 @@ from typing import Any
 
 from aiogram.types import Update
 from fastapi import APIRouter, Request, BackgroundTasks
+from starlette.responses import Response
 from fastapi.responses import PlainTextResponse, JSONResponse
 
 from api.core.dependencies import logger, tg_manager, InternalServerError
@@ -36,7 +37,7 @@ async def webhook(request: Request) -> PlainTextResponse:
 
 # external webhook to build selection based on received message history
 @router.post("/build_selection")
-async def build_selection(request: Request, background_tasks: BackgroundTasks) -> PlainTextResponse | JSONResponse:
+async def build_selection(request: Request, background_tasks: BackgroundTasks) -> Response:
     try:
         update = await request.json()
     except JSONDecodeError:
@@ -136,7 +137,7 @@ async def build_selection(request: Request, background_tasks: BackgroundTasks) -
 
 
 @router.post("/get_params")
-async def get_params(request: Request) -> PlainTextResponse | JSONResponse:
+async def get_params(request: Request) -> Response:
     try:
         update = await request.json()
     except JSONDecodeError:
@@ -163,7 +164,7 @@ async def get_params(request: Request) -> PlainTextResponse | JSONResponse:
 
 
 @router.post("/get_services")
-async def get_services(request: Request) -> PlainTextResponse | JSONResponse:
+async def get_services(request: Request) -> Response:
     try:
         update = await request.json()
     except JSONDecodeError:
