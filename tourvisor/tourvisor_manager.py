@@ -488,7 +488,7 @@ class TourvisorManager:
         regions = params["regions"]
         min_budget = params["min_budget"]
         max_budget = params["max_budget"]
-        services = params["services"]
+        services = params.get("services")
 
         wait = WebDriverWait(self.driver, 15)
         self.driver.set_page_load_timeout(30)
