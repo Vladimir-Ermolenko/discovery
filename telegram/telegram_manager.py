@@ -4,12 +4,12 @@ from aiogram.types import ContentTypes as ct, Message
 
 
 class TelegramManager:
-    def __init__(self, token, webhook_url, webhook_secret, worker_url):
+    def __init__(self, token: str, webhook_url: str, webhook_secret: str, worker_url: str) -> None:
         self.bot = Bot(token=token, server=TelegramAPIServer.from_base(worker_url))
         self.dp = Dispatcher(self.bot)
         self.webhook_url = webhook_url
         self.webhook_secret = webhook_secret
-        self.update_id = None
+        self.update_id: int | None = None
         self.any_but_text = (
             ct.AUDIO
             | ct.DOCUMENT
@@ -35,7 +35,7 @@ class TelegramManager:
         )
         self.text_message = ct.TEXT
 
-    def process_message_data(self, message_data: Message):
+    def process_message_data(self, message_data: Message) -> tuple[int | None, int, str | None]:
         update_id = self.update_id
         chat_id = message_data.chat.id
         text = message_data.text

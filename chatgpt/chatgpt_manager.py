@@ -1,68 +1,55 @@
-import asyncio
-import aiohttp
 import json
+from typing import Any, cast
+from openai import AsyncOpenAI
+from openai.types.chat import ChatCompletionMessageParam
+
 
 class ChatGPTManager:
-    def __init__(self, url, org_key, api_key, instructions_main, instructions_services):
-        self.url = url
-        self.headers = {
-            "Authorization": f"Bearer {api_key}",
-            "OpenAI-Organization": org_key,
-            "Content-Type": "application/json",
-        }
+    def __init__(
+        self,
+        org_key: str,
+        api_key: str,
+        instructions_main: str,
+        instructions_services: str,
+    ) -> None:
+        self.client = AsyncOpenAI(api_key=api_key, organization=org_key)
 
-        self.system_message_main = {
+        self.system_message_main: ChatCompletionMessageParam = {
             "role": "developer",
-            "content": [
-                {"type": "text", "text": instructions_main},
-            ],
+            "content": [{"type": "text", "text": instructions_main}],
         }
-
-        self.system_message_services = {
+        self.system_message_services: ChatCompletionMessageParam = {
             "role": "developer",
-            "content": [
-                {"type": "text", "text": instructions_services},
-            ],
+            "content": [{"type": "text", "text": instructions_services}],
         }
 
-    def build_messages(self, crm_messages: list[dict], request_type) -> list[dict]:
-        if request_type == "services":
-            messages = [self.system_message_services]
-        else:
-            messages = [self.system_message_main]
-
+    def build_messages(
+        self, crm_messages: list[dict[str, str]], request_type: str
+    ) -> list[ChatCompletionMessageParam]:
+        system = (
+            self.system_message_services
+            if request_type == "services"
+            else self.system_message_main
+        )
+        messages: list[ChatCompletionMessageParam] = [system]
         for msg in crm_messages:
-            messages.append({
-                "role": msg["role"],
-                "content": [{"type": "text", "text": msg["text"]}],
-            })
-
+            # cast tells Pyright to trust the dict is a valid ChatCompletionMessageParam
+            messages.append(
+                cast(
+                    ChatCompletionMessageParam,
+                    {"role": msg["role"], "content": msg["text"]},
+                )
+            )
         return messages
 
-    async def send_request(self, session, messages):
-        payload = {
-            "model": "gpt-4o",
-            "messages": messages,
-            "max_tokens": 200  # prevents excessive billing
-        }
-
-        try:
-            async with session.post(self.url, json=payload, headers=self.headers) as response:
-                full_response = []  # list to store chunks
-                async for chunk in response.content.iter_any():  # stream response
-                    if chunk:
-                        full_response.append(chunk.decode())  # decode bytes to string
-
-                if not full_response:  # if no data was received
-                    return "no response"
-
-                response = json.loads("".join(full_response))
-                return response  # combine chunks into full response
-        except asyncio.TimeoutError:
-            return "timeout"
-        except aiohttp.ClientError as e:
-            return "error"
-
-    @staticmethod
-    def preprocess_for_sending(cgpt_response):
-        return cgpt_response["choices"][0]["message"]["content"]
+    async def send_request(
+        self, messages: list[ChatCompletionMessageParam]
+    ) -> dict[str, Any]:
+        response = await self.client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=messages,
+            response_format={"type": "json_object"},
+            max_tokens=300,
+        )
+        content = response.choices[0].message.content or ""
+        return json.loads(content)

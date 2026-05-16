@@ -25,26 +25,26 @@ from utils.date_helper import fix_date_string_ddmmyyyy
 class TourvisorManager:
     def __init__(
         self,
-        search_url,
-        result_url,
-        login,
-        password,
-        web_search_url,
-        web_login,
-        web_password,
-        dict_rel_path,
-    ):
+        search_url: str,
+        result_url: str,
+        login: str,
+        password: str,
+        web_search_url: str,
+        web_login: str,
+        web_password: str,
+        dict_rel_path: str,
+    ) -> None:
         self.dict_path = Path(__file__).parent.parent.joinpath(dict_rel_path)
 
-        self.departure_dict = {}
-        self.country_dict = {}
-        self.region_dict = {}
-        self.subregion_dict = {}
-        self.meal_dict = {}
-        self.meal_web_dict = {}
-        self.params_in_russian_dict = {}
-        self.months_dict = {}
-        self.services_dict = {}
+        self.departure_dict: dict[str, Any] = {}
+        self.country_dict: dict[str, Any] = {}
+        self.region_dict: dict[str, Any] = {}
+        self.subregion_dict: dict[str, Any] = {}
+        self.meal_dict: dict[str, Any] = {}
+        self.meal_web_dict: dict[str, Any] = {}
+        self.params_in_russian_dict: dict[str, Any] = {}
+        self.months_dict: dict[str, Any] = {}
+        self.services_dict: dict[str, Any] = {}
         self.populate_dicts()
 
         self.search_url = search_url
@@ -55,11 +55,12 @@ class TourvisorManager:
         self.web_search_url = web_search_url
         self.web_login = web_login
         self.web_password = web_password
-        self.driver = None
+        self.driver: webdriver.Chrome | None = None
+        self.selenium_dir = str(Path(__file__).parent.parent / "selenium")
 
     def get_request_params(
         self, params: dict[str, Any], services: Optional[dict[str, str]] = None
-    ):
+    ) -> dict[str, dict[str, Any]]:
         params_processed: dict[str, dict[str, Any]] = {
             "api_params": {},
             "web_params": {},
@@ -244,8 +245,10 @@ class TourvisorManager:
             services_list_api = []
             services_list_web = []
             for service in services.keys():
-                services_list_api.append(self.services_dict.get(service.lower()))
-                services_list_web.append(service.capitalize())
+                code = self.services_dict.get(service.lower())
+                if code:
+                    services_list_api.append(code)
+                    services_list_web.append(service.capitalize())
             params_processed["api_params"]["services"] = ",".join(services_list_api)
             params_processed["web_params"]["services"] = services_list_web
 
@@ -259,7 +262,7 @@ class TourvisorManager:
 
         return params_processed
 
-    async def search_tours(self, session: ClientSession, params: dict[str, Any]):
+    async def search_tours(self, session: ClientSession, params: dict[str, Any]) -> tuple[str | None, list[str] | None]:
         date_from = params.get("date_from")
         date_to = params.get("date_to")
 
@@ -398,11 +401,9 @@ class TourvisorManager:
                 tries -= 1
                 await asyncio.sleep(2)
 
-            return None, None
-        else:
-            return None, None
+        return None, None
 
-    def populate_dicts(self):
+    def populate_dicts(self) -> None:
         with open(self.dict_path, "r") as dict_file:
             whole_dict = json.load(dict_file)
             self.departure_dict = whole_dict["departures"]
@@ -416,7 +417,7 @@ class TourvisorManager:
             self.services_dict = whole_dict["services"]
 
     @staticmethod
-    def create_selection(search_result, hotels_found, max_budget: int, cheapest: int):
+    def create_selection(search_result: dict[str, Any], hotels_found: int, max_budget: int, cheapest: int) -> tuple[str, list[str]]:
         hotel_list = []
 
         if cheapest:
@@ -456,11 +457,9 @@ class TourvisorManager:
 
         return selection_message, hotel_list
 
-    def get_selection_link(self, params, hotels):
+    def get_selection_link(self, params: dict[str, Any], hotels: list[str]) -> str:
         chrome_options = Options()
-        # selenium_dir = "/Users/voverm/vscode_projects/discovery/selenium"
-        selenium_dir = "/root/discovery/selenium"
-        chrome_options.add_argument(f"user-data-dir={selenium_dir}")
+        chrome_options.add_argument(f"user-data-dir={self.selenium_dir}")
         chrome_options.add_argument("--headless=new")  # or just "--headless"
         chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
         chrome_options.add_argument("--no-sandbox")
@@ -469,27 +468,27 @@ class TourvisorManager:
             self.driver.quit()
         self.driver = webdriver.Chrome(options=chrome_options)
 
-        date_from = params.get("date_from")
-        date_to = params.get("date_to")
+        date_from: str = params["date_from"]
+        date_to: str = params["date_to"]
         today = datetime.today().date()
         if datetime.strptime(date_from, "%d.%m.%Y").date() < today:
             date_from = today.strftime("%d.%m.%Y")
         if datetime.strptime(date_to, "%d.%m.%Y").date() < today:
             date_to = today.strftime("%d.%m.%Y")
-        departure = params.get("departure")
-        country = params.get("country")
-        nights_from = params.get("nights_from")
-        nights_to = params.get("nights_to")
-        child_age_1 = params.get("child_age_1")
-        child_age_2 = params.get("child_age_2")
-        child_age_3 = params.get("child_age_3")
-        adults = params.get("adults")
-        stars = params.get("stars")
-        meal = params.get("meal")
-        regions = params.get("regions")
-        min_budget = params.get("min_budget")
-        max_budget = params.get("max_budget")
-        services = params.get("services")
+        departure: str = params["departure"]
+        country: str = params["country"]
+        nights_from = params["nights_from"]
+        nights_to = params["nights_to"]
+        child_age_1 = params["child_age_1"]
+        child_age_2 = params["child_age_2"]
+        child_age_3 = params["child_age_3"]
+        adults = params["adults"]
+        stars = params["stars"]
+        meal = params["meal"]
+        regions = params["regions"]
+        min_budget = params["min_budget"]
+        max_budget = params["max_budget"]
+        services = params["services"]
 
         wait = WebDriverWait(self.driver, 15)
         self.driver.set_page_load_timeout(30)
@@ -924,7 +923,7 @@ class TourvisorManager:
         return selection_link
 
     @staticmethod
-    def get_visible_months(wait):
+    def get_visible_months(wait: WebDriverWait) -> list[str]:
         month_elements = wait.until(
             EC.presence_of_all_elements_located(
                 (By.CSS_SELECTOR, "div.TVCalendarTitleControlMonth")
@@ -933,14 +932,14 @@ class TourvisorManager:
         return [m.text.strip().capitalize() for m in month_elements]
 
     @staticmethod
-    def add_days(date: str, number_of_days: int):
+    def add_days(date: str, number_of_days: int) -> str:
         new_date = (
             datetime.strptime(date, "%d.%m.%Y").date() + timedelta(days=number_of_days)
         ).strftime("%d.%m.%Y")
         return new_date
 
     @staticmethod
-    def subtract_days(date: str, number_of_days: int):
+    def subtract_days(date: str, number_of_days: int) -> str:
         new_date = datetime.strptime(date, "%d.%m.%Y").date() - timedelta(
             days=number_of_days
         )
@@ -961,14 +960,14 @@ if __name__ == "__main__":
 
         config = ConfigReader(config_rel_path="api/core/config.yaml").get_config()
         tourvisor_manager = TourvisorManager(
-            search_url=config.get("TOURVISOR_SEARCH_URL"),
-            result_url=config.get("TOURVISOR_RESULT_URL"),
-            login=config.get("TOURVISOR_LOGIN"),
-            password=config.get("TOURVISOR_PASSWORD"),
-            web_search_url=config.get("TOURVISOR_WEB_SEARCH_URL"),
-            web_login=config.get("TOURVISOR_WEB_LOGIN"),
-            web_password=config.get("TOURVISOR_WEB_PASSWORD"),
-            dict_rel_path=config.get("TOURVISOR_DICT_REL_PATH"),
+            search_url=config["TOURVISOR_SEARCH_URL"],
+            result_url=config["TOURVISOR_RESULT_URL"],
+            login=config["TOURVISOR_LOGIN"],
+            password=config["TOURVISOR_PASSWORD"],
+            web_search_url=config["TOURVISOR_WEB_SEARCH_URL"],
+            web_login=config["TOURVISOR_WEB_LOGIN"],
+            web_password=config["TOURVISOR_WEB_PASSWORD"],
+            dict_rel_path=config["TOURVISOR_DICT_REL_PATH"],
         )
         #
         #         # params_processed = {"api_params": {'departure': '1', 'country': '16', 'regions': 0, 'subregions': 0, 'date_from': '29.12.2025', 'date_to': '03.01.2026', 'nights_from': '5', 'nights_to': '9', 'adults': '2', 'child': '0', 'child_age_1': '0', 'child_age_2': '0', 'child_age_3': '0', 'stars': '0', 'meal': 0, 'min_budget': 0, 'max_budget': 0, 'cheapest': 1}}
