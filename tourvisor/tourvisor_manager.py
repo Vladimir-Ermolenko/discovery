@@ -15,7 +15,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException, TimeoutException
+from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException, TimeoutException
 from aiohttp import ClientTimeout
 from aiohttp.client_exceptions import ClientError
 
@@ -226,7 +226,7 @@ class TourvisorManager:
             params_processed["web_params"]["meal"] = None
 
         min_budget = params.get("min_budget")
-        if isinstance(min_budget, str):
+        if isinstance(min_budget, str) and not min_budget == "NULL":
             min_budget_value = int(min_budget)
         else:
             min_budget_value = 0
@@ -234,7 +234,7 @@ class TourvisorManager:
         params_processed["web_params"]["min_budget"] = min_budget_value
 
         max_budget = params.get("max_budget")
-        if isinstance(max_budget, str):
+        if isinstance(max_budget, str) and not max_budget == "NULL":
             max_budget_value = int(max_budget)
         else:
             max_budget_value = 0
@@ -262,7 +262,9 @@ class TourvisorManager:
 
         return params_processed
 
-    async def search_tours(self, session: ClientSession, params: dict[str, Any]) -> tuple[str | None, list[str] | None]:
+    async def search_tours(
+        self, session: ClientSession, params: dict[str, Any]
+    ) -> tuple[str | None, list[str] | None]:
         date_from = params.get("date_from")
         date_to = params.get("date_to")
 
@@ -417,7 +419,9 @@ class TourvisorManager:
             self.services_dict = whole_dict["services"]
 
     @staticmethod
-    def create_selection(search_result: dict[str, Any], hotels_found: int, max_budget: int, cheapest: int) -> tuple[str, list[str]]:
+    def create_selection(
+        search_result: dict[str, Any], hotels_found: int, max_budget: int, cheapest: int
+    ) -> tuple[str, list[str]]:
         hotel_list = []
 
         if cheapest:
@@ -846,26 +850,32 @@ class TourvisorManager:
             EC.invisibility_of_element_located((By.CLASS_NAME, "TVProgressBar"))
         )
 
-        tours = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[
-            : len(hotels)
-        ]
-        for tour in tours:
+        num_tours = min(
+            len(self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")),
+            len(hotels),
+        )
+        for i in range(num_tours):
             try:
+                tour = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[i]
                 expand_button = tour.find_element(
                     By.CLASS_NAME, "TVResultItemPriceValueArrow"
                 )
                 expand_button.click()
                 time.sleep(random.uniform(1.2, 1.7))
 
+                tour = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[i]
                 cart_button = tour.find_element(
                     By.CSS_SELECTOR,
                     ".TVTourResultItemCart[title='Добавить тур в подборку'] .tv-button",
                 )
                 cart_button.click()
                 time.sleep(random.uniform(1.2, 1.7))
-            except NoSuchElementException:
+            except (NoSuchElementException, StaleElementReferenceException):
                 continue
 
+        wait.until(
+            EC.invisibility_of_element_located((By.CLASS_NAME, "TVOverLay"))
+        )
         selection_button = wait.until(
             EC.element_to_be_clickable(
                 (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")

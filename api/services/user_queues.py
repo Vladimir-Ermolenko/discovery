@@ -22,6 +22,7 @@ def _evict_stale_results() -> None:
 
 async def enqueue_job(job_id: str, payload: dict) -> None:
     _evict_stale_results()
+    result_store[job_id] = {"status": "accepted", "_ts": time.monotonic()}
     await job_queue.put((job_id, payload))
 
 async def job_dispatcher() -> None:
