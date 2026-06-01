@@ -187,12 +187,8 @@ def process_webhook_selection_link(selection_data: dict[str, Any]) -> dict[str, 
     logger.info("Trying to create link")
     selection_start = ""
     try:
-        if params_not_found.get("regions") and not params_not_found.get("subregions"):
-            selection_start += f"Конкретно в регион {params_not_found.get('regions')}, к сожалению, нет рейсов, поэтому я предварительно подобрала для Вас туры в рамках всего направления.\n"
-        elif params_not_found.get("subregions") and not params_not_found.get("regions"):
-            selection_start += f"Конкретно в регион {params_not_found.get('subregions')}, к сожалению, нет рейсов, поэтому я предварительно подобрала для Вас туры в рамках всего направления.\n"
-        elif params_not_found.get("subregions") and params_not_found.get("regions"):
-            selection_start += f"Конкретно в регион {params_not_found.get('regions')}, {params_not_found.get('subregions')}, к сожалению, нет рейсов, поэтому я предварительно подобрала для Вас туры в рамках всего направления.\n"
+        if params_not_found.get("regions") or params_not_found.get("subregions"):
+            selection_start += "Конкретно в запрашиваемый регион, к сожалению, нет рейсов, поэтому я предварительно подобрала для Вас туры в рамках всего направления.\n"
 
         if extended_dates:
             selection_start += "На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты.\n"
