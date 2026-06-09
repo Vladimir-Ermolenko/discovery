@@ -15,7 +15,11 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException, TimeoutException
+from selenium.common.exceptions import (
+    NoSuchElementException,
+    StaleElementReferenceException,
+    TimeoutException,
+)
 from aiohttp import ClientTimeout
 from aiohttp.client_exceptions import ClientError
 
@@ -70,7 +74,14 @@ class TourvisorManager:
             params_processed["api_params"]["departure"] = self.departure_dict.get(
                 departure.lower()
             )
-            if departure.lower() in ("санкт-петербург", "санкт петербург"):
+            if departure.lower() in (
+                "санкт-петербург",
+                "санкт петербург",
+                "спб",
+                "с.петербург",
+                "питер",
+                "петербург",
+            ):
                 departure = "С.Петербург"
             elif departure.lower() == "нижний новгород":
                 departure = "Н.Новгород"
@@ -538,20 +549,25 @@ class TourvisorManager:
         )
         country_filter_button.click()
         try:
-            countries_list_container = wait.until(
-                EC.presence_of_element_located(
-                    (By.CSS_SELECTOR, "div.TVCountryAirportList")
-                )
-            )
-            country_item = countries_list_container.find_element(
-                By.XPATH, f".//*[normalize-space()='{country}']"
-            )
-            self.driver.execute_script(
-                "arguments[0].scrollIntoView({block:'center', inline:'nearest'});",
-                country_item,
-            )
-            wait.until(EC.element_to_be_clickable(country_item))
-            country_item.click()
+            for _ in range(3):
+                try:
+                    countries_list_container = wait.until(
+                        EC.presence_of_element_located(
+                            (By.CSS_SELECTOR, "div.TVCountryAirportList")
+                        )
+                    )
+                    country_item = countries_list_container.find_element(
+                        By.XPATH, f".//*[normalize-space()='{country}']"
+                    )
+                    self.driver.execute_script(
+                        "arguments[0].scrollIntoView({block:'center', inline:'nearest'});",
+                        country_item,
+                    )
+                    wait.until(EC.element_to_be_clickable(country_item))
+                    country_item.click()
+                    break
+                except StaleElementReferenceException:
+                    continue
 
             time.sleep(0.3)
         except NoSuchElementException as original_exc:
@@ -856,14 +872,19 @@ class TourvisorManager:
         )
         for i in range(num_tours):
             try:
-                tour = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[i]
+                tour = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[
+                    i
+                ]
                 expand_button = tour.find_element(
                     By.CLASS_NAME, "TVResultItemPriceValueArrow"
                 )
+                self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", expand_button)
                 expand_button.click()
                 time.sleep(random.uniform(1.2, 1.7))
 
-                tour = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[i]
+                tour = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[
+                    i
+                ]
                 cart_button = tour.find_element(
                     By.CSS_SELECTOR,
                     ".TVTourResultItemCart[title='Добавить тур в подборку'] .tv-button",
@@ -873,9 +894,10 @@ class TourvisorManager:
             except (NoSuchElementException, StaleElementReferenceException):
                 continue
 
-        wait.until(
-            EC.invisibility_of_element_located((By.CLASS_NAME, "TVOverLay"))
-        )
+        try:
+            wait.until(EC.invisibility_of_element_located((By.CLASS_NAME, "TVOverLay")))
+        except TimeoutException:
+            pass
         selection_button = wait.until(
             EC.element_to_be_clickable(
                 (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
