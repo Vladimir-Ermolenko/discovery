@@ -154,12 +154,12 @@ class TourvisorManager:
 
         date_from = params.get("date_from")
         date_to = params.get("date_to")
-        if date_from and date_to and date_from != "NULL" and date_to != "NULL":
-            date_from = fix_date_string_ddmmyyyy(date_from)
-            date_to = fix_date_string_ddmmyyyy(date_to)
-        else:
-            date_from = None
-            date_to = None
+        date_from = fix_date_string_ddmmyyyy(date_from) if date_from and date_from != "NULL" else None
+        date_to = fix_date_string_ddmmyyyy(date_to) if date_to and date_to != "NULL" else None
+        if date_from and not date_to:
+            date_to = TourvisorManager.add_days(date_from, 5)
+        elif date_to and not date_from:
+            date_from = TourvisorManager.subtract_days(date_to, 5)
         params_processed["api_params"]["date_from"] = date_from
         params_processed["web_params"]["date_from"] = date_from
         params_processed["api_params"]["date_to"] = date_to
