@@ -63,9 +63,47 @@ class TourvisorManager:
         self.driver: webdriver.Chrome | None = None
         self.selenium_dir = str(Path(__file__).parent.parent / "selenium")
 
+    @staticmethod
+    def promote_minors_16_plus(params: dict[str, Any]) -> dict[str, Any]:
+        params = dict(params)
+
+        try:
+            child_count = int(str(params.get("child")))
+        except ValueError:
+            child_count = 0
+
+        ages = []
+        for i in range(1, 4):
+            if i > child_count:
+                break
+            try:
+                ages.append(int(str(params.get(f"child_age_{i}"))))
+            except ValueError:
+                ages.append(0)
+
+        promoted_count = sum(1 for age in ages if age >= 16)
+        if promoted_count == 0:
+            return params
+
+        remaining_ages = [age for age in ages if age < 16]
+
+        adults_str = str(params.get("adults") or "0")
+        try:
+            adults_base = int(adults_str.rstrip("+"))
+        except ValueError:
+            adults_base = 0
+
+        params["adults"] = str(adults_base + promoted_count)
+        params["child"] = str(len(remaining_ages))
+        for i in range(3):
+            params[f"child_age_{i + 1}"] = str(remaining_ages[i]) if i < len(remaining_ages) else "0"
+
+        return params
+
     def get_request_params(
         self, params: dict[str, Any], services: Optional[dict[str, str]] = None
     ) -> dict[str, dict[str, Any]]:
+        params = self.promote_minors_16_plus(params)
         params_processed: dict[str, dict[str, Any]] = {
             "api_params": {},
             "web_params": {},
