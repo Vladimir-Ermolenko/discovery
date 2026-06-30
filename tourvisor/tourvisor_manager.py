@@ -16,6 +16,7 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import (
+    ElementClickInterceptedException,
     NoSuchElementException,
     StaleElementReferenceException,
     TimeoutException,
@@ -472,6 +473,17 @@ class TourvisorManager:
 
         return selection_message, hotel_list
 
+    def _safe_click(self, element, retries: int = 3) -> None:
+        for attempt in range(retries):
+            try:
+                element.click()
+                return
+            except ElementClickInterceptedException:
+                if attempt == retries - 1:
+                    self.driver.execute_script("arguments[0].click();", element)
+                    return
+                time.sleep(0.5)
+
     def get_selection_link(self, params: dict[str, Any], hotels: list[str]) -> str:
         chrome_options = Options()
         chrome_options.add_argument(f"user-data-dir={self.selenium_dir}")
@@ -879,7 +891,7 @@ class TourvisorManager:
                     By.CLASS_NAME, "TVResultItemPriceValueArrow"
                 )
                 self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", expand_button)
-                expand_button.click()
+                self._safe_click(expand_button)
                 time.sleep(random.uniform(1.2, 1.7))
 
                 tour = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[
@@ -889,7 +901,7 @@ class TourvisorManager:
                     By.CSS_SELECTOR,
                     ".TVTourResultItemCart[title='Добавить тур в подборку'] .tv-button",
                 )
-                cart_button.click()
+                self._safe_click(cart_button)
                 time.sleep(random.uniform(1.2, 1.7))
             except (NoSuchElementException, StaleElementReferenceException):
                 continue
@@ -903,7 +915,7 @@ class TourvisorManager:
                 (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
             )
         )
-        selection_button.click()
+        self._safe_click(selection_button)
 
         cart_id = (
             WebDriverWait(self.driver, 10)

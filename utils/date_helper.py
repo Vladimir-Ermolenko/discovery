@@ -12,7 +12,7 @@ def fix_date_string_ddmmyyyy(date_string: str) -> str:
     today = date.today()
     try:
         dt = datetime.strptime(date_string, "%d.%m.%Y").date()
-        if dt < today:
+        while dt < today:
             dt = add_one_year(dt)
 
         return dt.strftime("%d.%m.%Y")
@@ -22,14 +22,14 @@ def fix_date_string_ddmmyyyy(date_string: str) -> str:
 
         if month == 2 and day == 29:
             fixed = date(year, 2, 28)
-            if fixed < today:
+            while fixed < today:
                 fixed = add_one_year(fixed)
             return fixed.strftime("%d.%m.%Y")
 
         try:
             max_day = monthrange(year, month)[1]
             fixed = date(year, month, min(day, max_day))
-            if fixed < today:
+            while fixed < today:
                 fixed = add_one_year(fixed)
             return fixed.strftime("%d.%m.%Y")
         except Exception:
