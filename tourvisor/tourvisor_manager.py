@@ -601,13 +601,13 @@ class TourvisorManager:
         try:
             for _ in range(3):
                 try:
-                    countries_list_container = wait.until(
+                    country_item = wait.until(
                         EC.presence_of_element_located(
-                            (By.CSS_SELECTOR, "div.TVCountryAirportList")
+                            (
+                                By.XPATH,
+                                f"//div[contains(@class,'TVCountryAirportList')]//*[normalize-space()='{country}']",
+                            )
                         )
-                    )
-                    country_item = countries_list_container.find_element(
-                        By.XPATH, f".//*[normalize-space()='{country}']"
                     )
                     self.driver.execute_script(
                         "arguments[0].scrollIntoView({block:'center', inline:'nearest'});",
@@ -840,14 +840,17 @@ class TourvisorManager:
             select_button.click()
 
         if regions != 0:
-            checkboxes = self.driver.find_elements(
-                By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M"
-            )
-            for checkbox in checkboxes:
-                if checkbox.text.strip() == regions:
-                    checkbox.click()
-                    break
-            else:
+            try:
+                region_checkbox = wait.until(
+                    EC.element_to_be_clickable(
+                        (
+                            By.XPATH,
+                            f"//div[contains(@class,'TVCheckBox') and contains(@class,'TVGapSize-M') and normalize-space()='{regions}']",
+                        )
+                    )
+                )
+                region_checkbox.click()
+            except TimeoutException:
                 raise NoSuchElementException(f"Region {regions} not found.")
 
         hotel_list_container = wait.until(
@@ -920,6 +923,10 @@ class TourvisorManager:
             len(self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")),
             len(hotels),
         )
+        if num_tours == 0:
+            raise NoSuchElementException("No tour results found on page.")
+
+        tours_added = 0
         for i in range(num_tours):
             try:
                 tour = self.driver.find_elements(By.CLASS_NAME, "TVResultListViewItem")[
@@ -940,9 +947,13 @@ class TourvisorManager:
                     ".TVTourResultItemCart[title='Добавить тур в подборку'] .tv-button",
                 )
                 self._safe_click(cart_button)
+                tours_added += 1
                 time.sleep(random.uniform(1.2, 1.7))
             except (NoSuchElementException, StaleElementReferenceException):
                 continue
+
+        if tours_added == 0:
+            raise NoSuchElementException("Failed to add any tours to the selection cart.")
 
         try:
             wait.until(EC.invisibility_of_element_located((By.CLASS_NAME, "TVOverLay")))
@@ -956,7 +967,7 @@ class TourvisorManager:
         self._safe_click(selection_button)
 
         cart_id = (
-            WebDriverWait(self.driver, 10)
+            WebDriverWait(self.driver, 30)
             .until(
                 EC.presence_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
             )
