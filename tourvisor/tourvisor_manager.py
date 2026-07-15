@@ -959,20 +959,31 @@ class TourvisorManager:
             wait.until(EC.invisibility_of_element_located((By.CLASS_NAME, "TVOverLay")))
         except TimeoutException:
             pass
-        selection_button = wait.until(
-            EC.element_to_be_clickable(
-                (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
-            )
-        )
-        self._safe_click(selection_button)
 
-        cart_id = (
-            WebDriverWait(self.driver, 30)
-            .until(
-                EC.presence_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
+        cart_id = None
+        for _ in range(3):
+            selection_button = wait.until(
+                EC.element_to_be_clickable(
+                    (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
+                )
             )
-            .text
-        )
+            self._safe_click(selection_button)
+            try:
+                cart_id = (
+                    WebDriverWait(self.driver, 20)
+                    .until(
+                        EC.presence_of_element_located(
+                            (By.CLASS_NAME, "TVCartCustomerInfoId")
+                        )
+                    )
+                    .text
+                )
+                break
+            except TimeoutException:
+                continue
+
+        if not cart_id:
+            raise TimeoutException("Cart modal did not open after multiple attempts.")
         selection_link = "https://dscv.ru/" + "#tvcartid=" + cart_id
 
         self.driver.execute_script("""
