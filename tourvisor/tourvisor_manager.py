@@ -60,8 +60,17 @@ class TourvisorManager:
         self.web_search_url = web_search_url
         self.web_login = web_login
         self.web_password = web_password
-        self.driver: webdriver.Chrome | None = None
+        self._driver: webdriver.Chrome | None = None
         self.selenium_dir = str(Path(__file__).parent.parent / "selenium")
+
+    @property
+    def driver(self) -> webdriver.Chrome:
+        assert self._driver is not None, "WebDriver is not initialized"
+        return self._driver
+
+    @driver.setter
+    def driver(self, value: webdriver.Chrome | None) -> None:
+        self._driver = value
 
     @staticmethod
     def promote_minors_16_plus(params: dict[str, Any]) -> dict[str, Any]:
@@ -529,8 +538,8 @@ class TourvisorManager:
         chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
         chrome_options.add_argument("--no-sandbox")
         chrome_options.add_argument("--disable-dev-shm-usage")
-        if self.driver:
-            self.driver.quit()
+        if self._driver:
+            self._driver.quit()
         self.driver = webdriver.Chrome(options=chrome_options)
 
         date_from: str = params["date_from"]
@@ -955,35 +964,23 @@ class TourvisorManager:
         if tours_added == 0:
             raise NoSuchElementException("Failed to add any tours to the selection cart.")
 
-        try:
-            wait.until(EC.invisibility_of_element_located((By.CLASS_NAME, "TVOverLay")))
-        except TimeoutException:
-            pass
-
-        cart_id = None
-        for _ in range(3):
-            selection_button = wait.until(
-                EC.element_to_be_clickable(
-                    (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
-                )
+        self.driver.execute_script(
+            "document.querySelectorAll('.TVOverLay').forEach(function(el) { el.style.display = 'none'; });"
+        )
+        selection_button = wait.until(
+            EC.element_to_be_clickable(
+                (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
             )
-            self._safe_click(selection_button)
-            try:
-                cart_id = (
-                    WebDriverWait(self.driver, 20)
-                    .until(
-                        EC.presence_of_element_located(
-                            (By.CLASS_NAME, "TVCartCustomerInfoId")
-                        )
-                    )
-                    .text
-                )
-                break
-            except TimeoutException:
-                continue
+        )
+        selection_button.click()
 
-        if not cart_id:
-            raise TimeoutException("Cart modal did not open after multiple attempts.")
+        cart_id = (
+            WebDriverWait(self.driver, 30)
+            .until(
+                EC.presence_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
+            )
+            .text
+        )
         selection_link = "https://dscv.ru/" + "#tvcartid=" + cart_id
 
         self.driver.execute_script("""
