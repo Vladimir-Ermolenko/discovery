@@ -4,6 +4,7 @@ import random
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta
+from difflib import get_close_matches
 from pathlib import Path
 from typing import Any, Optional
 
@@ -103,7 +104,9 @@ class TourvisorManager:
         params["adults"] = str(adults_base + promoted_count)
         params["child"] = str(len(remaining_ages))
         for i in range(3):
-            params[f"child_age_{i + 1}"] = str(remaining_ages[i]) if i < len(remaining_ages) else "0"
+            params[f"child_age_{i + 1}"] = (
+                str(remaining_ages[i]) if i < len(remaining_ages) else "0"
+            )
 
         return params
 
@@ -200,8 +203,14 @@ class TourvisorManager:
 
         date_from = params.get("date_from")
         date_to = params.get("date_to")
-        date_from = fix_date_string_ddmmyyyy(date_from) if date_from and date_from != "NULL" else None
-        date_to = fix_date_string_ddmmyyyy(date_to) if date_to and date_to != "NULL" else None
+        date_from = (
+            fix_date_string_ddmmyyyy(date_from)
+            if date_from and date_from != "NULL"
+            else None
+        )
+        date_to = (
+            fix_date_string_ddmmyyyy(date_to) if date_to and date_to != "NULL" else None
+        )
         if date_from and not date_to:
             date_to = TourvisorManager.add_days(date_from, 5)
         elif date_to and not date_from:
@@ -866,7 +875,18 @@ class TourvisorManager:
                 )
                 region_checkbox.click()
             except TimeoutException:
-                raise NoSuchElementException(f"Region {regions} not found.")
+                checkboxes = self.driver.find_elements(
+                    By.CSS_SELECTOR, "div.TVCheckBox.TVGapSize-M"
+                )
+                names = [cb.text.strip() for cb in checkboxes]
+                matches = get_close_matches(regions, names, n=1, cutoff=0.8)
+                if matches:
+                    matched_checkbox = checkboxes[names.index(matches[0])]
+                    matched_checkbox.click()
+                else:
+                    raise NoSuchElementException(
+                        f"Region {regions} not found even after get_close_matches (cutoff=0.8)."
+                    )
 
         hotel_list_container = wait.until(
             EC.presence_of_element_located((By.CSS_SELECTOR, "div.TVHotelList"))
@@ -950,7 +970,9 @@ class TourvisorManager:
                 expand_button = tour.find_element(
                     By.CLASS_NAME, "TVResultItemPriceValueArrow"
                 )
-                self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", expand_button)
+                self.driver.execute_script(
+                    "arguments[0].scrollIntoView({block: 'center'});", expand_button
+                )
                 self._safe_click(expand_button)
                 time.sleep(random.uniform(1.2, 1.7))
 
@@ -968,7 +990,9 @@ class TourvisorManager:
                 continue
 
         if tours_added == 0:
-            raise NoSuchElementException("Failed to add any tours to the selection cart.")
+            raise NoSuchElementException(
+                "Failed to add any tours to the selection cart."
+            )
 
         self.driver.execute_script(
             "document.querySelectorAll('.TVOverLay').forEach(function(el) { el.style.display = 'none'; });"
