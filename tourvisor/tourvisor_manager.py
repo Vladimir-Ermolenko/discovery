@@ -98,7 +98,7 @@ class TourvisorManager:
 
         adults_str = str(params.get("adults") or "0")
         try:
-            adults_base = int(adults_str.rstrip("+"))
+            adults_base = int(adults_str)
         except ValueError:
             adults_base = 0
 
@@ -221,6 +221,14 @@ class TourvisorManager:
 
         params_processed["api_params"]["adults"] = params.get("adults")
         params_processed["web_params"]["adults"] = params.get("adults")
+
+        adults_more_than_n_raw = params.get("adults_more_than_n")
+        try:
+            adults_more_than_n = int(str(adults_more_than_n_raw))
+        except (ValueError, TypeError):
+            adults_more_than_n = 0
+        params_processed["api_params"]["adults_more_than_n"] = adults_more_than_n
+        params_processed["web_params"]["adults_more_than_n"] = adults_more_than_n
 
         child = params.get("child")
         if child and child != "NULL" and isinstance(child, (int, float, str)):

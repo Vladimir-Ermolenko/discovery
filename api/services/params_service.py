@@ -62,6 +62,7 @@ async def process_webhook_params(payload: dict[str, Any]) -> dict[str, Any]:
             "nights_from",
             "nights_to",
             "adults",
+            "adults_more_than_n",
             "child",
             "child_age_1",
             "child_age_2",

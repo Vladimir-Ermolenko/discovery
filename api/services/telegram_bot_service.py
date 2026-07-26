@@ -28,9 +28,6 @@ async def send_selection(message_data: Message) -> None:
         return
 
     params_processed = tourvisor_manager.get_request_params(params)
-    if params_processed["api_params"]["adults"] == "2+" or params_processed["web_params"]["adults"] == "2+":
-        params_processed["api_params"]["adults"] = 2
-        params_processed["web_params"]["adults"] = 2
 
     logger.info(f"Params found: {params}")
     if (

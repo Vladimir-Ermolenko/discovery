@@ -49,12 +49,6 @@ async def process_webhook_selection(
         )
 
         params_processed = tourvisor_manager.get_request_params(params, services)
-        if (
-            params_processed["api_params"]["adults"] == "2+"
-            or params_processed["web_params"]["adults"] == "2+"
-        ):
-            params_processed["api_params"]["adults"] = 2
-            params_processed["web_params"]["adults"] = 2
 
         logger.info(f"Params found: {params_processed}")
         if (
