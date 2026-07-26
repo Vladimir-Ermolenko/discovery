@@ -1,29 +1,27 @@
 import asyncio
+import json
 import random
 import time
-import json
-
-from typing import Any, Optional
-from pathlib import Path
-from datetime import datetime, timedelta
 from collections import defaultdict
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, Optional
 
-from aiohttp import ClientSession
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+from aiohttp import ClientSession, ClientTimeout
+from aiohttp.client_exceptions import ClientError
 from selenium.common.exceptions import (
     ElementClickInterceptedException,
     NoSuchElementException,
     StaleElementReferenceException,
     TimeoutException,
 )
-from aiohttp import ClientTimeout
-from aiohttp.client_exceptions import ClientError
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 
+from selenium import webdriver
 from utils.date_helper import fix_date_string_ddmmyyyy
 
 
@@ -1062,8 +1060,8 @@ class TourvisorManager:
 if __name__ == "__main__":
 
     async def main():
-        from utils.config_reader import ConfigReader
         from api.core.dependencies import session_manager
+        from utils.config_reader import ConfigReader
 
         await session_manager.init_session()
 

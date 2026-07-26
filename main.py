@@ -1,10 +1,11 @@
 import asyncio
 from collections.abc import AsyncIterator  # noqa: F401
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
+from api.core.dependencies import logger, session_manager, tg_manager
 from api.router import router as api_router
-from api.core.dependencies import logger, tg_manager, session_manager
 from api.services.user_queues import job_dispatcher
 
 

@@ -1,12 +1,11 @@
 from datetime import datetime
 
+from chatgpt.chatgpt_manager import ChatGPTManager
+from telegram.telegram_manager import TelegramManager
+from tourvisor.tourvisor_manager import TourvisorManager
 from utils.config_reader import ConfigReader
 from utils.logging_configurator import LoggingConfigurator
 from utils.session_manager import SessionManager
-
-from telegram.telegram_manager import TelegramManager
-from chatgpt.chatgpt_manager import ChatGPTManager
-from tourvisor.tourvisor_manager import TourvisorManager
 
 config = ConfigReader(config_rel_path="api/core/config.yaml").get_config()
 logger = LoggingConfigurator.get_logger(

@@ -1,6 +1,7 @@
 from aiogram import Bot, Dispatcher
 from aiogram.bot.api import TelegramAPIServer
-from aiogram.types import ContentTypes as ct, Message
+from aiogram.types import ContentTypes as ct
+from aiogram.types import Message
 
 
 class TelegramManager:

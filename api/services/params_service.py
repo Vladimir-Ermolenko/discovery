@@ -2,10 +2,10 @@ import asyncio
 from typing import Any
 
 from api.core.dependencies import (
-    logger,
-    chatgpt_manager,
-    tourvisor_manager,
     InternalServerError,
+    chatgpt_manager,
+    logger,
+    tourvisor_manager,
 )
 
 

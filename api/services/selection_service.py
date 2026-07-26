@@ -1,7 +1,8 @@
 import asyncio
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any
-from requests.exceptions import ReadTimeout, Timeout, RequestException
+
+from requests.exceptions import ReadTimeout, RequestException, Timeout
 from selenium.common.exceptions import (
     NoSuchElementException,
     TimeoutException,
@@ -9,12 +10,12 @@ from selenium.common.exceptions import (
 )
 
 from api.core.dependencies import (
-    logger,
-    chatgpt_manager,
-    tourvisor_manager,
-    session_manager,
     InternalServerError,
     UnprocessableEntityError,
+    chatgpt_manager,
+    logger,
+    session_manager,
+    tourvisor_manager,
 )
 
 

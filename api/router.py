@@ -1,18 +1,17 @@
-import uuid
 import asyncio
+import uuid
 from json import JSONDecodeError
 from typing import Any
 
 from aiogram.types import Update
-from fastapi import APIRouter, Request, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.responses import Response
-from fastapi.responses import PlainTextResponse, JSONResponse
 
-from api.core.dependencies import logger, tg_manager, InternalServerError
+from api.core.dependencies import InternalServerError, logger, tg_manager
 from api.services.params_service import process_webhook_params
 from api.services.services_service import process_webhook_services
 from api.services.user_queues import enqueue_job, result_store
-
 
 router = APIRouter()
 

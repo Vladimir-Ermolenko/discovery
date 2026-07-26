@@ -1,7 +1,18 @@
-from selenium.common.exceptions import NoSuchElementException, TimeoutException, WebDriverException
+from selenium.common.exceptions import (
+    NoSuchElementException,
+    TimeoutException,
+    WebDriverException,
+)
 
+from api.core.dependencies import (
+    chatgpt_manager,
+    config,
+    logger,
+    session_manager,
+    tg_manager,
+    tourvisor_manager,
+)
 from telegram.telegram_manager import Message
-from api.core.dependencies import tg_manager, logger, config, chatgpt_manager, session_manager, tourvisor_manager
 
 
 @tg_manager.dp.message_handler(commands=["start", "help"])

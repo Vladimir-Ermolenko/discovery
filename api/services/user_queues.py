@@ -1,11 +1,9 @@
 import asyncio
 import time
-
 from concurrent.futures import ProcessPoolExecutor
 
-from api.services.selection_service import process_webhook_selection
 from api.core.dependencies import logger
-
+from api.services.selection_service import process_webhook_selection
 
 job_queue: asyncio.Queue[tuple[str, dict]] = asyncio.Queue()
 result_store: dict[str, dict] = {}

@@ -1,6 +1,6 @@
 from typing import Any
 
-from api.core.dependencies import logger, chatgpt_manager, InternalServerError
+from api.core.dependencies import InternalServerError, chatgpt_manager, logger
 
 
 async def process_webhook_services(payload: dict[str, Any]) -> dict[str, Any]:
