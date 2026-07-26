@@ -38,20 +38,6 @@ async def process_webhook_params(payload: dict[str, Any]) -> dict[str, Any]:
         if params_processed is None:
             raise InternalServerError("Internal processing error")
 
-        logger.info(f"Params found: {params_processed}")
-
-        null_params: set[str] = set()
-        params_in_russian = tourvisor_manager.params_in_russian_dict
-        for param_name, param_value in params_processed.items():
-            if param_value == "NULL" or param_value is None:
-                params_processed[param_name] = None
-                param_in_russian = params_in_russian.get(param_name) or param_name
-                null_params.add(param_in_russian)
-
-        if null_params:
-            null_params_string = ", ".join(null_params)
-            logger.warning(f"Didn't receive params: {null_params_string}.")
-
         allowed_keys = {
             "departure",
             "country",
@@ -69,8 +55,23 @@ async def process_webhook_params(payload: dict[str, Any]) -> dict[str, Any]:
             "child_age_3",
             "services",
         }
+        params_processed = {key: value for key, value in params_processed.items() if key in allowed_keys}
 
-        return {key: value for key, value in params_processed.items() if key in allowed_keys}
+        logger.info(f"Params found: {params_processed}")
+
+        null_params: set[str] = set()
+        params_in_russian = tourvisor_manager.params_in_russian_dict
+        for param_name, param_value in params_processed.items():
+            if param_value == "NULL" or param_value is None:
+                params_processed[param_name] = None
+                param_in_russian = params_in_russian.get(param_name) or param_name
+                null_params.add(param_in_russian)
+
+        if null_params:
+            null_params_string = ", ".join(null_params)
+            logger.warning(f"Didn't receive params: {null_params_string}.")
+
+        return params_processed
 
     except InternalServerError as e:
         raise e
