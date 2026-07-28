@@ -194,7 +194,7 @@ def process_webhook_selection_link(selection_data: dict[str, Any]) -> dict[str, 
         logger.info(f"Created link successfully: {selection_link}")
         selection = (
             selection_start
-            + f"Вот подборка туров по вашему запросу с описанием отелей: {selection_link}\nНиже для удобства дублирую текстом:\n"
+            + f"Вот подборка туров по вашему запросу с описанием отелей: {selection_link}\nСсылка не откроется с VPN, будьте внимательны.\nНиже для удобства дублирую текстом:\n"
             + selection
         )
     except (NoSuchElementException, TimeoutException, WebDriverException) as e:
