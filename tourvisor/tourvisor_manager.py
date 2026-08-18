@@ -1023,28 +1023,28 @@ class TourvisorManager:
                 "Failed to add any tours to the selection cart."
             )
 
-        for blocker_class in ("TVOverLay", "tv-window-popup"):
+        try:
+            # Cart panel may already be open after adding tours — read ID directly
+            cart_id = WebDriverWait(self.driver, 5).until(
+                EC.visibility_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
+            ).text
+        except TimeoutException:
+            # Panel not open yet — wait for overlays and click the selection button
             try:
                 WebDriverWait(self.driver, 10).until(
-                    EC.invisibility_of_element_located((By.CLASS_NAME, blocker_class))
+                    EC.invisibility_of_element_located((By.CLASS_NAME, "TVOverLay"))
                 )
             except TimeoutException:
                 pass
-
-        selection_button = wait.until(
-            EC.element_to_be_clickable(
-                (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
+            selection_button = wait.until(
+                EC.element_to_be_clickable(
+                    (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
+                )
             )
-        )
-        selection_button.click()
-
-        cart_id = (
-            WebDriverWait(self.driver, 30)
-            .until(
+            selection_button.click()
+            cart_id = WebDriverWait(self.driver, 30).until(
                 EC.visibility_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
-            )
-            .text
-        )
+            ).text
         selection_link = "https://dscv.ru/" + "#tvcartid=" + cart_id
 
         self.driver.execute_script("""
