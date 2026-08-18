@@ -551,10 +551,7 @@ class TourvisorManager:
             )
             start_new_button = WebDriverWait(self.driver, 10).until(
                 EC.element_to_be_clickable(
-                    (
-                        By.XPATH,
-                        "//div[contains(@class,'TVActionsModal')]//div[contains(@class,'TVActionsButton') and normalize-space()='Начать новую подборку']",
-                    )
+                    (By.CLASS_NAME, "TVNewCartConfirmYes")
                 )
             )
             self._safe_click(start_new_button)
@@ -578,10 +575,10 @@ class TourvisorManager:
     def get_selection_link(self, params: dict[str, Any], hotels: list[str]) -> str:
         chrome_options = Options()
         chrome_options.add_argument(f"user-data-dir={self.selenium_dir}")
-        chrome_options.add_argument("--headless=new")  # or just "--headless"
-        chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
-        chrome_options.add_argument("--no-sandbox")
-        chrome_options.add_argument("--disable-dev-shm-usage")
+        # chrome_options.add_argument("--headless=new")  # or just "--headless"
+        # chrome_options.add_argument("--window-size=2560,1600")  # <-- set screen size
+        # chrome_options.add_argument("--no-sandbox")
+        # chrome_options.add_argument("--disable-dev-shm-usage")
         if self._driver:
             self._driver.quit()
         self.driver = webdriver.Chrome(options=chrome_options)
@@ -1028,7 +1025,7 @@ class TourvisorManager:
         )
         selection_button = wait.until(
             EC.element_to_be_clickable(
-                (By.CSS_SELECTOR, "button.cart-preview-static")
+                (By.CLASS_NAME, "floating-cart-preview-component")
             )
         )
         selection_button.click()
@@ -1036,7 +1033,9 @@ class TourvisorManager:
         cart_id = (
             WebDriverWait(self.driver, 30)
             .until(
-                EC.visibility_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
+                EC.visibility_of_element_located(
+                    (By.CLASS_NAME, "TVCartCustomerInfoId")
+                )
             )
             .text
         )
@@ -1155,5 +1154,4 @@ if __name__ == "__main__":
         )
         print(link)
 
-    #
     asyncio.run(main())
