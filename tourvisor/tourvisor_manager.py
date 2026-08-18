@@ -1028,7 +1028,7 @@ class TourvisorManager:
         )
         selection_button = wait.until(
             EC.element_to_be_clickable(
-                (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
+                (By.CSS_SELECTOR, "button.cart-preview-static")
             )
         )
         selection_button.click()
