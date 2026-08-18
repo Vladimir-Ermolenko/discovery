@@ -1014,6 +1014,14 @@ class TourvisorManager:
                 )
                 self._safe_click(cart_button)
                 tours_added += 1
+                # Dismiss any confirmation popup that appears after adding to cart
+                self.driver.execute_script("""
+                    var popup = document.querySelector('.tv-window-popup');
+                    if (popup) {
+                        var btn = popup.querySelector('button');
+                        if (btn) btn.click();
+                    }
+                """)
                 time.sleep(random.uniform(1.2, 1.7))
             except (NoSuchElementException, StaleElementReferenceException):
                 continue
