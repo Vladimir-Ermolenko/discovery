@@ -1024,7 +1024,7 @@ class TourvisorManager:
             )
 
         self.driver.execute_script(
-            "document.querySelectorAll('.TVOverLay, .tv-window-popup').forEach(function(el) { el.style.display = 'none'; });"
+            "document.querySelectorAll('.TVOverLay').forEach(function(el) { el.style.display = 'none'; });"
         )
         selection_button = wait.until(
             EC.element_to_be_clickable(
@@ -1036,7 +1036,7 @@ class TourvisorManager:
         cart_id = (
             WebDriverWait(self.driver, 30)
             .until(
-                EC.presence_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
+                EC.visibility_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
             )
             .text
         )
