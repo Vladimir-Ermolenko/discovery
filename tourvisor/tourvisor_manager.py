@@ -1023,9 +1023,14 @@ class TourvisorManager:
                 "Failed to add any tours to the selection cart."
             )
 
-        self.driver.execute_script(
-            "document.querySelectorAll('.TVOverLay').forEach(function(el) { el.style.display = 'none'; });"
-        )
+        for blocker_class in ("TVOverLay", "tv-window-popup"):
+            try:
+                WebDriverWait(self.driver, 10).until(
+                    EC.invisibility_of_element_located((By.CLASS_NAME, blocker_class))
+                )
+            except TimeoutException:
+                pass
+
         selection_button = wait.until(
             EC.element_to_be_clickable(
                 (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
