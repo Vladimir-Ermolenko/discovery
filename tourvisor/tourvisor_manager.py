@@ -1026,7 +1026,7 @@ class TourvisorManager:
                 (By.CLASS_NAME, "floating-cart-preview-component")
             )
         )
-        selection_button.click()
+        self._safe_click(selection_button)
 
         cart_id = (
             WebDriverWait(self.driver, 30)
