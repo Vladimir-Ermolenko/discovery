@@ -1014,14 +1014,6 @@ class TourvisorManager:
                 )
                 self._safe_click(cart_button)
                 tours_added += 1
-                # Dismiss any confirmation popup that appears after adding to cart
-                self.driver.execute_script("""
-                    var popup = document.querySelector('.tv-window-popup');
-                    if (popup) {
-                        var btn = popup.querySelector('button');
-                        if (btn) btn.click();
-                    }
-                """)
                 time.sleep(random.uniform(1.2, 1.7))
             except (NoSuchElementException, StaleElementReferenceException):
                 continue
@@ -1031,28 +1023,23 @@ class TourvisorManager:
                 "Failed to add any tours to the selection cart."
             )
 
-        try:
-            # Cart panel may already be open after adding tours — read ID directly
-            cart_id = WebDriverWait(self.driver, 5).until(
-                EC.visibility_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
-            ).text
-        except TimeoutException:
-            # Panel not open yet — wait for overlays and click the selection button
-            try:
-                WebDriverWait(self.driver, 10).until(
-                    EC.invisibility_of_element_located((By.CLASS_NAME, "TVOverLay"))
-                )
-            except TimeoutException:
-                pass
-            selection_button = wait.until(
-                EC.element_to_be_clickable(
-                    (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
-                )
+        self.driver.execute_script(
+            "document.querySelectorAll('.TVOverLay').forEach(function(el) { el.style.display = 'none'; });"
+        )
+        selection_button = wait.until(
+            EC.element_to_be_clickable(
+                (By.CLASS_NAME, "TVResultToolbarCartPreviewWrapper")
             )
-            selection_button.click()
-            cart_id = WebDriverWait(self.driver, 30).until(
+        )
+        selection_button.click()
+
+        cart_id = (
+            WebDriverWait(self.driver, 30)
+            .until(
                 EC.visibility_of_element_located((By.CLASS_NAME, "TVCartCustomerInfoId"))
-            ).text
+            )
+            .text
+        )
         selection_link = "https://dscv.ru/" + "#tvcartid=" + cart_id
 
         self.driver.execute_script("""
