@@ -144,10 +144,13 @@ async def process_webhook_selection(
             }
 
             loop = asyncio.get_running_loop()
-            finalised_selection = await loop.run_in_executor(
-                pool,
-                process_webhook_selection_link,
-                selection_dict,
+            finalised_selection = await asyncio.wait_for(
+                loop.run_in_executor(
+                    pool,
+                    process_webhook_selection_link,
+                    selection_dict,
+                ),
+                timeout=180,
             )
 
             return finalised_selection

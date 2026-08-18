@@ -1024,7 +1024,7 @@ class TourvisorManager:
             )
 
         self.driver.execute_script(
-            "document.querySelectorAll('.TVOverLay').forEach(function(el) { el.style.display = 'none'; });"
+            "document.querySelectorAll('.TVOverLay, .tv-window-popup').forEach(function(el) { el.style.display = 'none'; });"
         )
         selection_button = wait.until(
             EC.element_to_be_clickable(
