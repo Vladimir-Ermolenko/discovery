@@ -535,6 +535,35 @@ class TourvisorManager:
 
         return selection_message, hotel_list
 
+    def _reset_selection_cart(self) -> None:
+        """Click 'Новая подборка' → 'Начать новую подборку' to clear the active cart.
+        Safe to call even when no cart exists — times out silently in that case."""
+        try:
+            self.driver.execute_script("window.scrollTo(0, 0);")
+            new_selection_button = WebDriverWait(self.driver, 10).until(
+                EC.element_to_be_clickable(
+                    (By.XPATH, "//button[.//div[normalize-space()='Новая подборка']]")
+                )
+            )
+            self._safe_click(new_selection_button)
+            WebDriverWait(self.driver, 10).until(
+                EC.visibility_of_element_located((By.CLASS_NAME, "TVActionsModal"))
+            )
+            start_new_button = WebDriverWait(self.driver, 10).until(
+                EC.element_to_be_clickable(
+                    (
+                        By.XPATH,
+                        "//div[contains(@class,'TVActionsModal')]//div[contains(@class,'TVActionsButton') and normalize-space()='Начать новую подборку']",
+                    )
+                )
+            )
+            self._safe_click(start_new_button)
+            WebDriverWait(self.driver, 10).until(
+                EC.invisibility_of_element_located((By.CLASS_NAME, "TVActionsModal"))
+            )
+        except TimeoutException:
+            pass  # no active cart, nothing to reset
+
     def _safe_click(self, element, retries: int = 3) -> None:
         for attempt in range(retries):
             try:
@@ -1027,29 +1056,10 @@ class TourvisorManager:
                     }
                 """)
 
-        self.driver.execute_script("window.scrollTo(0, 0);")
-
-        new_selection_button = WebDriverWait(self.driver, 10).until(
-            EC.element_to_be_clickable(
-                (By.XPATH, "//button[.//div[normalize-space()='Новая подборка']]")
-            )
-        )
-        new_selection_button.click()
-
-        actions_control = WebDriverWait(self.driver, 10).until(
-            EC.visibility_of_element_located((By.CLASS_NAME, "TVActionsModal"))
-        )
-        start_new_selection_button = WebDriverWait(actions_control, 10).until(
-            EC.element_to_be_clickable(
-                (
-                    By.XPATH,
-                    "//div[contains(@class,'TVActionsButton') and normalize-space()='Начать новую подборку']",
-                )
-            )
-        )
-        start_new_selection_button.click()
-
-        self.driver.quit()
+        try:
+            self._reset_selection_cart()
+        finally:
+            self.driver.quit()
 
         return selection_link
 
