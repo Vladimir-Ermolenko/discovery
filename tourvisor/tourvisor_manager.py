@@ -158,7 +158,7 @@ class TourvisorManager:
         region_value = params.get(
             "regions"
         )  # region value may be 0 if not found in the request
-        if region_value and region_value != 0 and region_value != "0":
+        if region_value and region_value != 0 and region_value != "0" and region_value != "NULL":
             region_code = self.region_dict.get(region_value.lower())
             params_processed["api_params"]["regions"] = region_code
             if region_code:  # meaning if we found it in dictionary. If we didn't we will still search tours so – leave it as 0
@@ -167,12 +167,9 @@ class TourvisorManager:
                 params_processed["web_params"]["regions"] = region_value
             else:
                 params_processed["web_params"]["regions"] = 0
-        elif region_value:
-            params_processed["api_params"]["regions"] = int(region_value)
-            params_processed["web_params"]["regions"] = int(region_value)
         else:
-            params_processed["api_params"]["regions"] = None
-            params_processed["web_params"]["regions"] = None
+            params_processed["api_params"]["regions"] = 0
+            params_processed["web_params"]["regions"] = 0
 
         # there are cases when gpt gets region as subregion
         subregion_value = params.get(
