@@ -234,4 +234,8 @@ def process_webhook_selection_link(selection_data: dict[str, Any]) -> dict[str, 
     return {
         "selection": selection,
         "params_processed": params_processed,
+        # names of the hotels in the selection, in the same order as the text
+        # and capped at the same four — the caller announces them before asking
+        # the lead for a phone number
+        "hotels": hotel_list or [],
     }
