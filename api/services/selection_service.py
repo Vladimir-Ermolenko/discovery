@@ -101,7 +101,7 @@ async def process_webhook_selection(
 
         assert session_manager.session is not None
         try:
-            selection, hotel_list = await tourvisor_manager.search_tours(
+            selection, hotel_list, tour_ids = await tourvisor_manager.search_tours(
                 session=session_manager.session,
                 params=params_processed["api_params"],
             )
@@ -118,7 +118,7 @@ async def process_webhook_selection(
                 params_processed["web_params"]["date_from"] = new_date_from
                 params_processed["web_params"]["date_to"] = new_date_to
                 extended_dates = 1
-                selection, hotel_list = await tourvisor_manager.search_tours(
+                selection, hotel_list, tour_ids = await tourvisor_manager.search_tours(
                     session=session_manager.session,
                     params=params_processed["api_params"],
                 )
@@ -135,23 +135,38 @@ async def process_webhook_selection(
 
             logger.info(f"Selection: {selection}")
 
+            selection_link = None
+            try:
+                selection_link = await tourvisor_manager.get_selection_link_api(
+                    session_manager.session, tour_ids or []
+                )
+                logger.info("Created selection link through Tourvisor cart API")
+            except Exception as e:
+                logger.warning(
+                    f"Tourvisor cart API failed, using Selenium fallback: {e}"
+                )
+
             selection_dict = {
                 "selection": selection,
                 "params_processed": params_processed,
                 "hotel_list": hotel_list,
                 "extended_dates": extended_dates,
                 "params_not_found": params_not_found,
+                "selection_link": selection_link,
             }
 
-            loop = asyncio.get_running_loop()
-            finalised_selection = await asyncio.wait_for(
-                loop.run_in_executor(
-                    pool,
-                    process_webhook_selection_link,
-                    selection_dict,
-                ),
-                timeout=180,
-            )
+            if selection_link:
+                finalised_selection = process_webhook_selection_link(selection_dict)
+            else:
+                loop = asyncio.get_running_loop()
+                finalised_selection = await asyncio.wait_for(
+                    loop.run_in_executor(
+                        pool,
+                        process_webhook_selection_link,
+                        selection_dict,
+                    ),
+                    timeout=180,
+                )
 
             return finalised_selection
 
@@ -181,6 +196,7 @@ def process_webhook_selection_link(selection_data: dict[str, Any]) -> dict[str, 
     hotel_list = selection_data["hotel_list"]
     extended_dates = selection_data["extended_dates"]
     params_not_found = selection_data["params_not_found"]
+    selection_link = selection_data.get("selection_link")
 
     logger.info("Trying to create link")
     selection_start = ""
@@ -191,9 +207,10 @@ def process_webhook_selection_link(selection_data: dict[str, Any]) -> dict[str, 
         if extended_dates:
             selection_start += "На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты.\n"
 
-        selection_link = tourvisor_manager.get_selection_link(
-            params_processed["web_params"], hotel_list
-        )
+        if not selection_link:
+            selection_link = tourvisor_manager.get_selection_link(
+                params_processed["web_params"], hotel_list
+            )
         logger.info(f"Created link successfully: {selection_link}")
         selection = (
             selection_start

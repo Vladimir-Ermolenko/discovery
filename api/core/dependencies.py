@@ -34,6 +34,11 @@ tourvisor_manager = TourvisorManager(
     web_search_url=config["TOURVISOR_WEB_SEARCH_URL"],
     web_login=config["TOURVISOR_WEB_LOGIN"],
     web_password=config["TOURVISOR_WEB_PASSWORD"],
+    cart_url=config.get(
+        "TOURVISOR_CART_URL", "https://tourvisor.ru/xml/cart2.php"
+    ),
+    manager_id=int(config.get("TOURVISOR_MANAGER_ID", 0)),
+    selection_referrer=config.get("TOURVISOR_SELECTION_REFERRER", "https://dscv.ru/"),
     dict_rel_path=config["TOURVISOR_DICT_REL_PATH"],
 )
 

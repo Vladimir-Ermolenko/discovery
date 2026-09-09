@@ -36,6 +36,9 @@ class TourvisorManager:
         web_search_url: str,
         web_login: str,
         web_password: str,
+        cart_url: str,
+        manager_id: int,
+        selection_referrer: str,
         dict_rel_path: str,
     ) -> None:
         self.dict_path = Path(__file__).parent.parent.joinpath(dict_rel_path)
@@ -59,6 +62,9 @@ class TourvisorManager:
         self.web_search_url = web_search_url
         self.web_login = web_login
         self.web_password = web_password
+        self.cart_url = cart_url
+        self.manager_id = manager_id
+        self.selection_referrer = selection_referrer
         self._driver: webdriver.Chrome | None = None
         self.selenium_dir = str(Path(__file__).parent.parent / "selenium")
 
@@ -335,7 +341,7 @@ class TourvisorManager:
 
     async def search_tours(
         self, session: ClientSession, params: dict[str, Any]
-    ) -> tuple[str | None, list[str] | None]:
+    ) -> tuple[str | None, list[str] | None, list[str] | None]:
         date_from = params.get("date_from")
         date_to = params.get("date_to")
 
@@ -411,7 +417,7 @@ class TourvisorManager:
                     timeout=ClientTimeout(total=10),
                 ) as resp:
                     if resp.status == 204:
-                        return None, None
+                        return None, None, None
 
                     resp.raise_for_status()
                     data = await resp.json()
@@ -448,7 +454,7 @@ class TourvisorManager:
 
                 hotels_found = status["hotelsfound"]
                 if hotels_found == 0:
-                    return None, None
+                    return None, None, None
 
                 params_result["type"] = "result"
                 params_result["onpage"] = hotels_found
@@ -461,20 +467,63 @@ class TourvisorManager:
                     resp.raise_for_status()
                     search_result = await resp.json()
 
-                selection, hotel_list = self.create_selection(
+                selection, hotel_list, tour_ids = self.create_selection(
                     search_result,
                     hotels_found,
                     max_budget,
                     cheapest,
                 )
 
-                return selection, hotel_list
+                return selection, hotel_list, tour_ids
 
             except (ClientError, asyncio.TimeoutError):
                 tries -= 1
                 await asyncio.sleep(2)
 
-        return None, None
+        return None, None, None
+
+    async def get_selection_link_api(
+        self, session: ClientSession, tour_ids: list[str]
+    ) -> str:
+        """Create a Tourvisor selection through the private cart endpoint."""
+        if not tour_ids:
+            raise ValueError("Cannot create a selection without tour IDs")
+        if self.manager_id <= 0:
+            raise ValueError("TOURVISOR_MANAGER_ID is not configured")
+
+        cart_id = 0
+        selection_link: str | None = None
+        for tour_id in tour_ids:
+            request_params = {
+                "format": "json",
+                "currency": 0,
+                "managerid": self.manager_id,
+                "tourid": tour_id,
+                "action": "add",
+                "cartid": cart_id,
+                "referrer": self.selection_referrer,
+            }
+            async with session.get(
+                self.cart_url,
+                params=request_params,
+                timeout=ClientTimeout(total=20),
+            ) as response:
+                response.raise_for_status()
+                response_data = await response.json()
+
+            status = response_data.get("status") or {}
+            new_cart_id = status.get("cartid")
+            if not new_cart_id:
+                raise ValueError("Tourvisor did not return a cart ID")
+            returned_tour_ids = {str(value) for value in status.get("tourids", [])}
+            if str(tour_id) not in returned_tour_ids:
+                raise ValueError("Tourvisor did not add the requested tour to the cart")
+            cart_id = int(new_cart_id)
+            selection_link = (response_data.get("info") or {}).get("share", {}).get(
+                "link"
+            )
+
+        return selection_link or f"{self.selection_referrer}#tvcartid={cart_id}"
 
     def populate_dicts(self) -> None:
         with open(self.dict_path, "r") as dict_file:
@@ -492,8 +541,9 @@ class TourvisorManager:
     @staticmethod
     def create_selection(
         search_result: dict[str, Any], hotels_found: int, max_budget: int, cheapest: int
-    ) -> tuple[str, list[str]]:
+    ) -> tuple[str, list[str], list[str]]:
         hotel_list = []
+        tour_ids = []
 
         if cheapest:
             tours_list = search_result["data"]["result"]["hotel"]
@@ -504,7 +554,8 @@ class TourvisorManager:
         number = 0
         tours_above_budget = 0
         for hotel in tours_list:
-            price = int(hotel["tours"]["tour"][0]["price"])
+            tour = hotel["tours"]["tour"][0]
+            price = int(tour["price"])
             if price >= max_budget:
                 tours_above_budget += 1
                 if tours_above_budget > 2 and max_budget != 0:
@@ -524,13 +575,17 @@ class TourvisorManager:
                 price=hotel["tours"]["tour"][0]["price"],
             )
             hotel_list.append(hotel["hotelname"])
+            tour_id = tour.get("tourid") or tour.get("tourId") or tour.get("id")
+            if tour_id is None:
+                raise KeyError("Tourvisor result does not contain a tour ID")
+            tour_ids.append(str(tour_id))
 
         if hotels_found == 1:
             selection_message += f"\nК сожалению, по вашему запросу удалось найти только этот {hotels_found} отель."
         elif hotels_found == 2 or hotels_found == 3:
             selection_message += f"\nК сожалению, по вашему запросу удалось найти только эти {hotels_found} отеля."
 
-        return selection_message, hotel_list
+        return selection_message, hotel_list, tour_ids
 
     def _reset_selection_cart(self) -> None:
         """Click 'Новая подборка' → 'Начать новую подборку' to clear the active cart.
@@ -1102,6 +1157,9 @@ if __name__ == "__main__":
             web_search_url=config["TOURVISOR_WEB_SEARCH_URL"],
             web_login=config["TOURVISOR_WEB_LOGIN"],
             web_password=config["TOURVISOR_WEB_PASSWORD"],
+            cart_url=config["TOURVISOR_CART_URL"],
+            manager_id=int(config["TOURVISOR_MANAGER_ID"]),
+            selection_referrer=config["TOURVISOR_SELECTION_REFERRER"],
             dict_rel_path=config["TOURVISOR_DICT_REL_PATH"],
         )
         #

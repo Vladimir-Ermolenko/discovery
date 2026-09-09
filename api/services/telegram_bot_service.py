@@ -62,7 +62,7 @@ async def send_selection(message_data: Message) -> None:
 
     assert session_manager.session is not None
     try:
-        selection, hotel_list = await tourvisor_manager.search_tours(
+        selection, hotel_list, tour_ids = await tourvisor_manager.search_tours(
             session=session_manager.session, params=params_processed["api_params"]
         )
         extended_dates = 0
@@ -74,7 +74,7 @@ async def send_selection(message_data: Message) -> None:
             params_processed["web_params"]["date_from"] = new_date_from
             params_processed["web_params"]["date_to"] = new_date_to
             extended_dates = 1
-            selection, hotel_list = await tourvisor_manager.search_tours(
+            selection, hotel_list, tour_ids = await tourvisor_manager.search_tours(
                 session=session_manager.session, params=params_processed["api_params"]
             )
 
@@ -87,7 +87,13 @@ async def send_selection(message_data: Message) -> None:
         logger.info("Trying to create link")
 
         try:
-            selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
+            try:
+                selection_link = await tourvisor_manager.get_selection_link_api(
+                    session_manager.session, tour_ids or []
+                )
+            except Exception as e:
+                logger.warning(f"Tourvisor cart API failed, using Selenium fallback: {e}")
+                selection_link = tourvisor_manager.get_selection_link(params_processed["web_params"], hotel_list)
             if extended_dates:
                 selection_start = f"На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты: {selection_link}\n"
             else:
