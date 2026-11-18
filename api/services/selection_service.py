@@ -3,6 +3,7 @@ from concurrent.futures import ProcessPoolExecutor
 from typing import Any
 
 from requests.exceptions import ReadTimeout, RequestException, Timeout
+from tourvisor.quiquo import publish
 from selenium.common.exceptions import (
     NoSuchElementException,
     TimeoutException,
@@ -135,6 +136,18 @@ async def process_webhook_selection(
 
             logger.info(f"Selection: {selection}")
 
+            delivery = await publish(
+                tourvisor_manager, tour_ids, hotel_list, selection, params_processed["api_params"],
+                selection_notice(params_not_found, extended_dates), session=session_manager.session,
+            )
+            if delivery is not None:
+                return {
+                    "selection": delivery.text,
+                    "selection_link": delivery.url,
+                    "params_processed": params_processed,
+                    "hotels": delivery.hotels,
+                }
+
             selection_link = None
             try:
                 selection_link = await tourvisor_manager.get_selection_link_api(
@@ -190,6 +203,16 @@ async def process_webhook_selection(
         raise InternalServerError("Selection service internal error")
 
 
+def selection_notice(params_not_found: dict[str, Any], extended_dates: int) -> str:
+    selection_start = ""
+    if params_not_found.get("regions") or params_not_found.get("subregions"):
+        selection_start += "Конкретно в запрашиваемый регион, к сожалению, нет рейсов, поэтому я предварительно подобрала для Вас туры в рамках всего направления.\n"
+
+    if extended_dates:
+        selection_start += "На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты.\n"
+    return selection_start
+
+
 def process_webhook_selection_link(selection_data: dict[str, Any]) -> dict[str, Any]:
     selection: str = selection_data["selection"]
     params_processed = selection_data["params_processed"]
@@ -199,14 +222,8 @@ def process_webhook_selection_link(selection_data: dict[str, Any]) -> dict[str, 
     selection_link = selection_data.get("selection_link")
 
     logger.info("Trying to create link")
-    selection_start = ""
+    selection_start = selection_notice(params_not_found, extended_dates)
     try:
-        if params_not_found.get("regions") or params_not_found.get("subregions"):
-            selection_start += "Конкретно в запрашиваемый регион, к сожалению, нет рейсов, поэтому я предварительно подобрала для Вас туры в рамках всего направления.\n"
-
-        if extended_dates:
-            selection_start += "На конкретную дату, к сожалению, нет рейсов, поэтому я подобрала для Вас туры в промежутке 4-х дней от выбранной даты.\n"
-
         if not selection_link:
             selection_link = tourvisor_manager.get_selection_link(
                 params_processed["web_params"], hotel_list

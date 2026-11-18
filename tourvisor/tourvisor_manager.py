@@ -483,7 +483,7 @@ class TourvisorManager:
         return None, None, None
 
     async def get_selection_link_api(
-        self, session: ClientSession, tour_ids: list[str]
+        self, session: ClientSession, tour_ids: list[str], *, require_exact: bool = False
     ) -> str:
         """Create a Tourvisor selection through the private cart endpoint."""
         if not tour_ids:
@@ -523,6 +523,8 @@ class TourvisorManager:
                 "link"
             )
 
+        if require_exact and returned_tour_ids != {str(tour_id) for tour_id in tour_ids}:
+            raise ValueError("Tourvisor cart does not contain the exact selection")
         return selection_link or f"{self.selection_referrer}#tvcartid={cart_id}"
 
     def populate_dicts(self) -> None:

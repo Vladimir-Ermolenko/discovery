@@ -13,6 +13,7 @@ from api.core.dependencies import (
     tourvisor_manager,
 )
 from telegram.telegram_manager import Message
+from tourvisor.quiquo import publish
 
 
 @tg_manager.dp.message_handler(commands=["start", "help"])
@@ -84,6 +85,18 @@ async def send_selection(message_data: Message) -> None:
 
         assert hotel_list is not None
         logger.info(f"Selection: {selection}")
+        notice = (
+            "На выбранные даты туров нет, поэтому я подобрала варианты с вылетом в пределах четырёх дней.\n"
+            if extended_dates else ""
+        )
+        delivery = await publish(
+            tourvisor_manager, tour_ids, hotel_list, selection, params_processed["api_params"],
+            notice, session=session_manager.session,
+        )
+        if delivery is not None:
+            await tg_manager.bot.send_message(chat_id=chat_id, text=delivery.text)
+            return
+
         logger.info("Trying to create link")
 
         try:

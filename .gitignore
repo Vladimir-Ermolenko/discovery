@@ -7,3 +7,4 @@ selenium
 __pycache__/
 *.pyc
 instructions.txt
+.env
