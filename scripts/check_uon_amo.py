@@ -140,7 +140,7 @@ def telegram(config):
     def send(text):
         request = Request(f"{base}/bot{token}/sendMessage", data=json.dumps({
             "chat_id": target, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True,
-        }).encode(), headers={"Content-Type": "application/json"})
+        }).encode(), headers={"Content-Type": "application/json", "User-Agent": "Discovery-UON-Check/1.0"})
         try:
             with urlopen(request, timeout=25) as response:
                 answer = json.load(response)

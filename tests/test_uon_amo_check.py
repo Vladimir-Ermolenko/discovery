@@ -1,9 +1,12 @@
 from datetime import date
 import importlib.util
+import io
+import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
 
 spec = importlib.util.spec_from_file_location("check_uon_amo", Path(__file__).resolve().parents[1] / "scripts/check_uon_amo.py")
@@ -124,6 +127,22 @@ class CheckTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 check.deliver([{"id": "1", "number": "1", "manager": "Анна"}], DAY, state, "-1001", send)
             self.assertFalse(state.exists())
+
+    def test_telegram_gateway_accepts_identified_client_and_confirms_delivery(self):
+        def gateway(req, timeout):
+            # Рабочий шлюз отвечает HTTP 403/1010 стандартному Python-urllib.
+            if not req.get_header("User-agent"):
+                raise HTTPError(req.full_url, 403, "Forbidden", {}, None)
+            self.assertEqual(req.get_header("User-agent"), "Discovery-UON-Check/1.0")
+            self.assertEqual(json.loads(req.data)["chat_id"], "-1001")
+            return io.StringIO('{"ok": true, "result": {"message_id": 99}}')
+
+        target, send = check.telegram({"TELEGRAM_ALERT_CHAT_ID": -1001,
+                                       "TELEGRAM_ALERT_BOT_TOKEN": "test-token",
+                                       "WORKER_URL": "https://gateway.example/"})
+        self.assertEqual(target, "-1001")
+        with patch.object(check, "urlopen", side_effect=gateway):
+            send("Проверка")
 
 
 if __name__ == "__main__":
