@@ -1,0 +1,11 @@
+[Unit]
+Description=Check new U-ON requests for missing amoCRM ID
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/discovery
+ExecStart=/root/discovery/venv/bin/python -B /root/discovery/scripts/check_uon_amo.py --env /root/nadezhda-checks/uon.env --bot-config /root/discovery_amo/api/core/config.yaml --send
+UMask=0077
+Nice=10

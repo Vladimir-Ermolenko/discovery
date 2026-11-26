@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily U-ON amoCRM ID check at 20:00 Novosibirsk
+
+[Timer]
+OnCalendar=*-*-* 20:00:00 Asia/Novosibirsk
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

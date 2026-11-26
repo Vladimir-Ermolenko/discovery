@@ -70,7 +70,7 @@ def missing_amo(request):
                    str(field.get("value") or "").strip() not in ("", "0") for field in fields)
 
 
-def scan(client, day):
+def scan(client, day, manager_ids):
     missing, seen, page = [], set(), 1
     while True:
         body = client.get(f"requests/{day}/{day}/{page}.json")
@@ -100,7 +100,8 @@ def scan(client, day):
             created = datetime.fromisoformat(str(entry.get("dat") or ""))
             if created.tzinfo is not None:
                 created = created.astimezone(ZoneInfo("Asia/Novosibirsk"))
-            if created.date() == day and missing_amo(entry):
+            if (created.date() == day and str(entry.get("manager_id")) in manager_ids
+                    and missing_amo(entry)):
                 manager = " ".join(str(entry.get(key) or "").strip() for key in
                                    ("manager_surname", "manager_name") if entry.get(key))
                 manager = manager or (f"Менеджер #{entry['manager_id']}" if entry.get("manager_id")
@@ -190,11 +191,16 @@ def main(argv=None):
     parser.add_argument("--send", action="store_true")
     args = parser.parse_args(argv)
     try:
-        key = environment(args.env).get("UON_API_KEY")
+        env = environment(args.env)
+        key = env.get("UON_API_KEY")
         if not key:
             raise RuntimeError("Не настроен UON_API_KEY")
-        checked, rows = scan(Uon(key), args.date)
-        print(f"{args.date}: проверено {checked}, без AMO ID {len(rows)}", flush=True)
+        manager_ids = {value.strip() for value in env.get("UON_AMO_MANAGER_IDS", "").split(",") if value.strip()}
+        if not manager_ids or any(not value.isascii() or not value.isdigit() or int(value) <= 0
+                                  for value in manager_ids):
+            raise RuntimeError("Не настроен список ответственных UON_AMO_MANAGER_IDS")
+        checked, rows = scan(Uon(key), args.date, manager_ids)
+        print(f"{args.date}: проверено {checked}, без AMO ID в выбранной группе {len(rows)}", flush=True)
         if args.send:
             if not args.bot_config:
                 raise RuntimeError("Для отправки нужен --bot-config")

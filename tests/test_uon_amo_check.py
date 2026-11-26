@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 
 spec = importlib.util.spec_from_file_location("check_uon_amo", Path(__file__).resolve().parents[1] / "scripts/check_uon_amo.py")
@@ -12,10 +12,12 @@ spec.loader.exec_module(check)
 
 
 DAY = date(2026, 11, 26)
+MANAGERS = {"30435", "3"}
 
 
 def request(rid, value="", **kwargs):
-    return {"id": rid, "dat": "2026-11-26 12:00", "manager_name": "Анна", "manager_surname": "Иванова",
+    return {"id": rid, "dat": "2026-11-26 12:00", "manager_id": 30435,
+            "manager_name": "Анна", "manager_surname": "Иванова",
             "extended_fields": [{"id": 208476, "value": value}], **kwargs}
 
 
@@ -41,24 +43,52 @@ class CheckTests(unittest.TestCase):
         }
         client = Mock()
         client.get.side_effect = replies.__getitem__
-        count, missing = check.scan(client, DAY)
+        count, missing = check.scan(client, DAY, MANAGERS)
         self.assertEqual(count, 3)
         self.assertEqual(missing, [{"id": "1", "number": "1", "manager": "Иванова Анна"}])
+
+    def test_scope_uses_current_owner_and_excludes_other_freelancers(self):
+        replies = {
+            "requests/2026-11-26/2026-11-26/1.json": {
+                "requests": [{"id": 1, "manager_id": 13578}, {"id": 2},
+                             {"id": 3, "manager_id": 30435}, {"id": 4}, {"id": 5}], "pages_all": 1},
+            "request/1.json": {"request": [request(1, manager_id="30435")]},
+            "request/2.json": {"request": [request(2, manager_id=3, manager_name="Екатерина",
+                                                  manager_surname="Невская")]},
+            "request/3.json": {"request": [request(3, manager_id=13578)]},
+            "request/4.json": {"request": [request(4, manager_id=99999)]},
+            "request/5.json": {"request": [request(5, manager_id=0)]},
+        }
+        client = Mock()
+        client.get.side_effect = replies.__getitem__
+        count, missing = check.scan(client, DAY, MANAGERS)
+        self.assertEqual(count, 5)
+        self.assertEqual([r["id"] for r in missing], ["1", "2"])
+        self.assertEqual(missing[1]["manager"], "Невская Екатерина")
+
+    def test_missing_or_invalid_scope_fails_before_network_access(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            env = Path(temporary) / "uon.env"
+            for scope in ("", "0", "30435,all"):
+                env.write_text("UON_API_KEY=test\nUON_AMO_MANAGER_IDS=" + scope + "\n")
+                with self.subTest(scope=scope), patch.object(check, "Uon") as client:
+                    self.assertEqual(check.main(["--env", str(env), "--send"]), 1)
+                    client.assert_not_called()
 
     def test_repeated_page_and_unreadable_details_fail_the_whole_check(self):
         client = Mock()
         client.get.side_effect = [{"requests": [{"id": 1}], "pages_all": 2}, {"request": [request(1)]},
                                  {"requests": [{"id": 1}], "pages_all": 2}]
         with self.assertRaises(RuntimeError):
-            check.scan(client, DAY)
+            check.scan(client, DAY, MANAGERS)
         client.get.side_effect = [{"requests": [{"id": 1}], "pages_all": 1}, None]
         with self.assertRaises(RuntimeError):
-            check.scan(client, DAY)
+            check.scan(client, DAY, MANAGERS)
 
     def test_no_requests_no_message(self):
         client = Mock()
         client.get.return_value = {"requests": [], "pages_all": 0}
-        self.assertEqual(check.scan(client, DAY), (0, []))
+        self.assertEqual(check.scan(client, DAY, MANAGERS), (0, []))
         self.assertEqual(list(check.messages([], DAY)), [])
 
     def test_missing_second_page_fails_instead_of_sending_partial_report(self):
@@ -66,7 +96,7 @@ class CheckTests(unittest.TestCase):
         client.get.side_effect = [{"requests": [{"id": 1}], "pages_all": 2},
                                  {"request": [request(1)]}, None]
         with self.assertRaises(RuntimeError):
-            check.scan(client, DAY)
+            check.scan(client, DAY, MANAGERS)
 
     def test_links_managers_and_html_escaping(self):
         text, ids = next(check.messages([{"id": "19", "number": "0021", "manager": "Анна <ОП>"}], DAY))
